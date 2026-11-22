@@ -1,6 +1,6 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm";
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js";
-import { buildState as buildFinance, buildFIN } from "./finance.js?v=20";
+import { buildState as buildFinance, buildFIN } from "./finance.js?v=21";
 
 const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "pkce" }
@@ -986,7 +986,7 @@ function mountPainel(fin, quando) {
   window.__FIN__ = fin;
   const old = $("fin-frame");
   if (old && old.contentWindow && old.contentWindow.__aplicarDados) { old.contentWindow.__aplicarDados(fin, quando); return; }
-  const fr = h("iframe", { id: "fin-frame", src: "fin/painel.html?v=20", title: "Painel de finanças", scrolling: "no" });
+  const fr = h("iframe", { id: "fin-frame", src: "fin/painel.html?v=21", title: "Painel de finanças", scrolling: "no" });
   fr.addEventListener("load", () => {
     const doc = fr.contentDocument; if (!doc) return;
     const fit = () => { fr.style.height = doc.documentElement.scrollHeight + "px"; };
@@ -1110,7 +1110,7 @@ function renderAi() {
     ]));
   }
   conv.forEach((m, i) => {
-    if (m.role === "user") { log.append(h("div", { class: "ai-msg user", text: m.content })); return; }
+    if (m.role === "user") { log.append(h("div", { class: "ai-msg user", text: m.display || m.content })); return; }
     const bubble = h("div", { class: "ai-msg bot" + (m.error ? " err" : "") });
     if (m.error) bubble.textContent = m.content; else bubble.innerHTML = mdLite(m.content);
     for (const p of m.problems || []) bubble.append(h("div", { class: "ai-note", text: p }));
@@ -1142,11 +1142,11 @@ async function invokeAi(body, fn = "assistant") {
   if (data && data.ok === false && data.error) throw new Error(data.error);
   return data;
 }
-async function sendAi(text) {
+async function sendAi(text, display) {
   text = (text || "").trim();
   if (!text || S.aiBusy) return;
   const fin = aiFin(), ws = currentWs(), conv = aiConv();
-  conv.push({ role: "user", content: text });
+  conv.push(display ? { role: "user", content: text, display } : { role: "user", content: text });
   S.aiBusy = true; renderAi();
   try {
     const messages = conv.filter((m) => !m.error).map((m) => ({ role: m.role, content: m.proposal ? `${m.content}\n[Propus: ${m.proposal.actions.map((a) => a.label).join("; ")}${m.proposal.status ? ` | ${m.proposal.status === "discarded" ? "descartado" : "aplicado"}` : ""}]` : m.content }));
@@ -1187,6 +1187,78 @@ $("ai-clear").addEventListener("click", () => { S.ai.set(aiKey(), []); renderAi(
 $("ai-form").addEventListener("submit", (e) => { e.preventDefault(); const t = $("ai-text"); const v = t.value; t.value = ""; t.style.height = ""; sendAi(v); });
 $("ai-text").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("ai-form").requestSubmit(); } });
 $("ai-text").addEventListener("input", (e) => { const t = e.target; t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight, 140) + "px"; });
+
+/* ================= Ditado de tarefas por voz ================= */
+// O navegador transcreve a fala (Web Speech API) e o assistente transforma o texto em tarefas,
+// que aparecem no cartão de confirmação de sempre. Nada é criado sem confirmar.
+const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+const V = { rec: null, final: "", interim: "", cancelled: false, done: false };
+function voiceText() { return (V.final + " " + V.interim).replace(/\s+/g, " ").trim(); }
+function closeVoice() { $("ov-voice").hidden = true; $("voice-orb").classList.remove("on"); }
+function openVoice() {
+  if (!SpeechRec) {
+    toast("Este navegador não faz reconhecimento de voz. Use o microfone do teclado no campo de tarefa.");
+    $("qa-title").focus(); return;
+  }
+  if (V.rec) return;
+  Object.assign(V, { final: "", interim: "", cancelled: false, done: false });
+  $("voice-text").textContent = "Ouvindo…"; $("voice-text").classList.add("empty");
+  $("ov-voice").hidden = false; $("voice-orb").classList.add("on");
+  const rec = new SpeechRec();
+  rec.lang = "pt-BR"; rec.continuous = true; rec.interimResults = true;
+  rec.onresult = (e) => {
+    let interim = "";
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const r = e.results[i];
+      if (r.isFinal) V.final += " " + r[0].transcript; else interim += " " + r[0].transcript;
+    }
+    V.interim = interim;
+    const t = voiceText();
+    $("voice-text").textContent = t || "Ouvindo…";
+    $("voice-text").classList.toggle("empty", !t);
+  };
+  rec.onerror = (e) => {
+    if (e.error === "aborted") return;
+    V.cancelled = true;
+    const msg = e.error === "not-allowed" || e.error === "service-not-allowed"
+      ? "Permita o uso do microfone para ditar tarefas."
+      : e.error === "no-speech" ? "Não ouvi nada. Toque no microfone e tente de novo."
+      : e.error === "network" ? "O reconhecimento de voz precisa de internet."
+      : "O reconhecimento de voz falhou (" + e.error + "). Tente o microfone do teclado.";
+    toast(msg); closeVoice();
+  };
+  rec.onend = () => {
+    V.rec = null; $("voice-orb").classList.remove("on");
+    if (V.cancelled) return;
+    finishVoice();
+  };
+  V.rec = rec;
+  try { rec.start(); } catch (err) { V.rec = null; closeVoice(); toast("Não consegui abrir o microfone: " + err.message); }
+}
+function finishVoice() {
+  if (V.done) return;
+  V.done = true;
+  const text = voiceText();
+  closeVoice();
+  if (!text) { toast("Não ouvi nada. Toque no microfone e tente de novo."); return; }
+  $("ai-title").textContent = "Assistente";
+  $("ov-ai").hidden = false;
+  sendAi(
+    `Ditado por voz (pode ter erros de transcrição). Crie as tarefas que descrevi, chamando a ferramenta de propor mudanças. ` +
+    `Separe em várias tarefas se eu falei mais de uma; use datas relativas a hoje; associe cliente e projeto aos que já existem quando o nome for parecido; ` +
+    `se eu disser horário, coloque no título. Texto ditado: "${text}"`,
+    "🎤 " + text
+  );
+}
+$("qa-mic").addEventListener("click", openVoice);
+$("voice-done").addEventListener("click", () => {
+  if (V.rec) { try { V.rec.stop(); } catch { finishVoice(); } } else finishVoice();
+});
+$("voice-cancel").addEventListener("click", () => {
+  V.cancelled = true;
+  if (V.rec) { try { V.rec.abort(); } catch { /* já parou */ } }
+  closeVoice();
+});
 
 /* ================= Notificações ================= */
 async function callNotify(body) {
@@ -1338,7 +1410,7 @@ $("btn-filters").addEventListener("click", () => {
   $("filters").classList.toggle("open", open); $("btn-filters").setAttribute("aria-expanded", String(open));
 });
 $("fclear").addEventListener("click", () => { S.project = S.client = S.assignee = S.due = S.prio = ""; render(); });
-for (const [ov, close] of [["ov-task", closeTask], ["ov-ws", closeWs], ["ov-me", () => ($("ov-me").hidden = true)], ["ov-bulk", () => ($("ov-bulk").hidden = true)], ["ov-notif", () => ($("ov-notif").hidden = true)], ["ov-ai", () => ($("ov-ai").hidden = true)], ["ov-lanc", () => ($("ov-lanc").hidden = true)]]) {
+for (const [ov, close] of [["ov-task", closeTask], ["ov-ws", closeWs], ["ov-me", () => ($("ov-me").hidden = true)], ["ov-bulk", () => ($("ov-bulk").hidden = true)], ["ov-notif", () => ($("ov-notif").hidden = true)], ["ov-ai", () => ($("ov-ai").hidden = true)], ["ov-lanc", () => ($("ov-lanc").hidden = true)], ["ov-voice", () => $("voice-cancel").click()]]) {
   $(ov).addEventListener("click", (e) => { if (e.target === $(ov)) close(); });
 }
 document.addEventListener("keydown", (e) => {

@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=20">
+<link rel="stylesheet" href="css/app.css?v=21">
 </head>
 <body>
 <!-- Tela de login -->
@@ -119,6 +119,9 @@
   <form class="quickadd task-only" id="quickadd" autocomplete="off">
     <input id="qa-title" maxlength="300" placeholder="Adicionar tarefa e apertar Enter" aria-label="Nova tarefa rápida">
     <input id="qa-due" type="date" aria-label="Data de conclusão">
+    <button type="button" class="micbtn" id="qa-mic" aria-label="Ditar tarefas por voz" title="Ditar tarefas por voz">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg>
+    </button>
     <button type="submit" class="btn">Adicionar</button>
   </form>
   <main id="main" class="task-only"></main>
@@ -323,6 +326,23 @@
   </form>
 </div>
 
+<!-- Folha: ditado por voz -->
+<div class="overlay" id="ov-voice" hidden>
+  <div class="sheet compact voice-sheet" role="dialog" aria-labelledby="voice-title">
+    <div class="grab"></div>
+    <h3 id="voice-title">Fale suas tarefas</h3>
+    <div class="voice-orb" id="voice-orb" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg>
+    </div>
+    <p class="voice-text empty" id="voice-text" aria-live="polite">Ouvindo…</p>
+    <p class="hint">Ex.: "amanhã às 10 ligar pra Pluga sobre a campanha e sexta revisar o relatório da Coffee Mais". O assistente monta as tarefas e você confirma.</p>
+    <div class="actions"><span></span><div class="right">
+      <button type="button" class="btn secondary" id="voice-cancel">Cancelar</button>
+      <button type="button" class="btn" id="voice-done">Pronto</button>
+    </div></div>
+  </div>
+</div>
+
 <!-- Folha: assistente -->
 <div class="overlay" id="ov-ai" hidden>
   <div class="sheet ai-sheet" role="dialog" aria-labelledby="ai-title">
@@ -368,6 +388,6 @@
 </div>
 
 <div class="toast" id="toast" role="status" hidden></div>
-<script type="module" src="js/app.js?v=20"></script>
+<script type="module" src="js/app.js?v=21"></script>
 </body>
 </html>

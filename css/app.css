@@ -414,3 +414,17 @@ body.no-fin .modnav { display: none; }
   .top-actions { gap: 6px; }
   .topsep { margin: 2px 1px; }
 }
+
+/* Ditado por voz */
+.micbtn { flex: none; width: 42px; border: 1px solid var(--line); background: var(--surface); color: var(--accent); border-radius: 10px; display: grid; place-items: center; cursor: pointer; }
+.micbtn svg { width: 20px; height: 20px; }
+.micbtn:hover { border-color: var(--accent); }
+.voice-sheet { text-align: center; }
+.voice-sheet .actions { text-align: initial; }
+.voice-orb { width: 84px; height: 84px; margin: 6px auto 2px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); position: relative; }
+.voice-orb svg { width: 34px; height: 34px; }
+.voice-orb.on::after { content: ""; position: absolute; inset: -8px; border-radius: 50%; border: 3px solid var(--accent); opacity: .5; animation: voicepulse 1.4s ease-out infinite; }
+@keyframes voicepulse { from { transform: scale(.9); opacity: .6; } to { transform: scale(1.25); opacity: 0; } }
+.voice-text { min-height: 3.2em; margin: 8px 0 0; font-size: 17px; line-height: 1.45; }
+.voice-text.empty { color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .voice-orb.on::after { animation: none; } }
