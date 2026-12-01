@@ -903,6 +903,7 @@
       <summary>Notas sobre os dados</summary>
       <ul>
         <li><b>Aluguéis</b> (movimentação <code>Aluguéis</code>) somam integralmente ao rendimento do mês: <b>rendimento = saldo do mês − saldo anterior − movimentações + aluguéis</b>. Como são renda e não saldo, não entram nos scorecards de ativos nem no patrimônio líquido, mesmo que o filtro de Movimentação os inclua. Eles seguem os filtros de categoria (<code>Imóveis</code>), descrição e titular.</li>
+        <li><b>Juros</b> e <b>IRPF</b> (movimentações <code>Juros</code> e <code>IRPF</code>, pagamento de cupom de títulos públicos e o imposto retido nele) entram no rendimento do mês: <b>rendimento = saldo do mês − saldo anterior − movimentações + aluguéis + juros − IRPF</b>. O cupom sai da aplicação, então o saldo cai; somar os juros e descontar o IRPF mostra o ganho real. Como os aluguéis, não entram nos scorecards de ativos nem no patrimônio líquido.</li>
         <li><b>Rendimento</b> = saldo do mês − saldo do mês anterior − movimentações do mês. As movimentações entram com o próprio sinal: aporte é positivo e sai da conta, saque é negativo e volta para a conta. Tratar só os aportes distorceria fevereiro de −0,29% para −10,69%, porque o saque de R$ 12.161,69 viraria prejuízo.</li>
         <li>O rendimento usa apenas linhas de <code>Saldo</code> de ativos — o imóvel (lançado como <code>Valor</code>) não rende, e o financiamento é passivo. Este gráfico ignora o filtro de Movimentação, porque precisa ver saldos e movimentações juntos; os demais filtros valem normalmente.</li>
         <li>A <b>renda líquida simulada</b> divide o patrimônio líquido por 350 (estimativa central), 400 (piso) e 300 (teto). É uma taxa de retirada mensal já descontada de inflação e impostos — cerca de 3,4% ao ano na linha central.</li>
@@ -1887,7 +1888,9 @@
       '<div class="r">Saldo anterior<b>' + money(d.base) + "</b></div>" +
       '<div class="r">Saldo do mês<b>' + money(d.saldo) + "</b></div>" +
       '<div class="r">Movimentações<b>' + money(d.movs) + "</b></div>" +
-      (d.alug ? '<div class="r">Aluguéis<b style="color:var(--rendas-ink)">+' + money(d.alug) + "</b></div>" : "");
+      (d.alug ? '<div class="r">Aluguéis<b style="color:var(--rendas-ink)">+' + money(d.alug) + "</b></div>" : "") +
+      (d.juros ? '<div class="r">Juros<b style="color:var(--rendas-ink)">+' + money(d.juros) + "</b></div>" : "") +
+      (d.irpf ? '<div class="r">IRPF<b style="color:var(--gastos-ink)">' + money(d.irpf) + "</b></div>" : "");
   }
   function tipSim(d) {
     return '<div class="r">Patrimônio líquido<b>' + money(d.pl) + "</b></div>" +
@@ -2101,6 +2104,11 @@
   // Aluguel é renda do imóvel: não está embutido em nenhum saldo, então entra
   // inteiro no rendimento e nunca no retrato de ativos.
   function ehAluguel(m) { return /^alugu/i.test(m || ""); }
+  // Juros (cupom pago pelo título) e IRPF (imposto retido nesse pagamento) também
+  // são renda fora do saldo: o cupom sai da aplicação, então o saldo cai. Somados
+  // (o IRPF já vem negativo) completam o rendimento: saldo − anterior + juros − IRPF.
+  function ehJuros(m) { return /^juros$/i.test((m || "").trim()); }
+  function ehIrpf(m) { return /^irpf$/i.test((m || "").trim()); }
 
   function computePat() {
     var linhas = FIN.patrimonio.filter(function (r) {
@@ -2116,7 +2124,7 @@
     // do painel é o retrato mais recente — somar os meses multiplicaria tudo.
     var porMes = {};
     linhas.forEach(function (r) {
-      if (ehAluguel(r[PC.movimentacao])) return;
+      if (ehAluguel(r[PC.movimentacao]) || ehJuros(r[PC.movimentacao]) || ehIrpf(r[PC.movimentacao])) return;
       var ym = r[PC.data].slice(0, 7);
       var o = porMes[ym] || (porMes[ym] = { ym: ym, ativos: 0, passivos: 0, inv: 0, imo: 0, n: 0 });
       o.n++;
@@ -2144,10 +2152,12 @@
       return true;
     });
 
-    var saldo = {}, movs = {}, pl = {}, alug = {};
+    var saldo = {}, movs = {}, pl = {}, alug = {}, juros = {}, irpf = {};
     base.forEach(function (r) {
       var ym = r[PC.data].slice(0, 7), m = r[PC.movimentacao];
       if (ehAluguel(m)) alug[ym] = (alug[ym] || 0) + r[PC.valor];
+      if (ehJuros(m)) juros[ym] = (juros[ym] || 0) + r[PC.valor];
+      if (ehIrpf(m)) irpf[ym] = (irpf[ym] || 0) + r[PC.valor];   // vem negativo na planilha
       if (m === "Saldo" && r[PC.tipo] === "Ativo") saldo[ym] = (saldo[ym] || 0) + r[PC.valor];
       if (m === "Aporte" || m === "Saque" || m === "Impostos") movs[ym] = (movs[ym] || 0) + r[PC.valor];
       if (m === "Saldo" || m === "Valor") pl[ym] = (pl[ym] || 0) + r[PC.valor];  // passivo já negativo
@@ -2171,9 +2181,9 @@
 
     // Meses com aluguel mas sem retrato de saldo (ex.: filtro só de Imóveis)
     // entram com o saldo anterior repetido, para o aluguel não sumir.
-    var meses = Object.keys(saldo).concat(Object.keys(alug).filter(function (k) {
-      return saldo[k] === undefined;
-    })).sort();
+    var extras = {};
+    [alug, juros, irpf].forEach(function (o) { Object.keys(o).forEach(function (k) { if (saldo[k] === undefined) extras[k] = 1; }); });
+    var meses = Object.keys(saldo).concat(Object.keys(extras)).sort();
     var serie = [], ant = null, pend = 0;
     for (var i = 0; i < meses.length; i++) {
       var ym = meses[i], temSaldo = saldo[ym] !== undefined;
@@ -2185,10 +2195,10 @@
       // Movimentação de mês sem retrato fica para o próximo saldo, que a contém.
       var mv = (movs[ym] || 0) + pend;
       if (temSaldo) pend = 0; else { pend = mv; mv = 0; }
-      var al = alug[ym] || 0;
-      var rend = atual - ant - mv + al;
+      var al = alug[ym] || 0, ju = juros[ym] || 0, ir = irpf[ym] || 0;
+      var rend = atual - ant - mv + al + ju + ir;
       serie.push({
-        ym: ym, rend: rend, base: ant, saldo: atual, movs: mv, alug: al,
+        ym: ym, rend: rend, base: ant, saldo: atual, movs: mv, alug: al, juros: ju, irpf: ir,
         pct: ant ? (rend / ant) * 100 : 0,
         pctPl: pl[ym] ? (rend / pl[ym]) * 100 : 0,
         pl: pl[ym] || 0
