@@ -1219,7 +1219,7 @@
       sortHGCat: { k: "total", d: -1 }, sortHGEst: { k: "total", d: -1 },
       sortHRCat: { k: "total", d: -1 }, sortHREst: { k: "total", d: -1 },
       sortHTx: { k: "data", d: -1 },
-      chartView: "ambos"
+      chartView: "ambos", histSerie: null
     };
   }
 
@@ -1930,7 +1930,7 @@
     var zeroY = yOf(0);
 
     var svg = ['<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid meet" style="' +
-      (W > BASE_W ? "width:" + W + "px" : "width:100%") +
+      (W > BASE_W ? "width:100%;min-width:" + W + "px" : "width:100%") +
       ';height:auto" role="img" aria-label="' + visao.titulo + '">'];
 
     for (var v = yBot; v <= yTop + 0.001; v += passo) {
@@ -2177,7 +2177,7 @@
     }
 
     var svg = ['<svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid meet" style="' +
-      (W > BASE_W ? "width:" + W + "px" : "width:100%") +
+      (W > BASE_W ? "width:100%;min-width:" + W + "px" : "width:100%") +
       ';height:auto" role="img" aria-label="' + visao.titulo + '">'];
 
     for (var v = yBot; v <= yTop + 1e-9; v += passo) {
@@ -2259,6 +2259,10 @@
     if (visao === VISOES.ambos) {
       var temG = r.monthly.some(function (m) { return Math.abs(m.gastos) > 0.004; });
       var temR = r.monthly.some(function (m) { return Math.abs(m.rendas) > 0.004; });
+      if (temG && temR && state.histSerie) {
+        // Clique na legenda: mostra só a série escolhida.
+        temG = state.histSerie === "Gastos"; temR = !temG;
+      }
       if (temG !== temR) {
         so = temG ? "gastos" : "rendas";
         visao = {
@@ -2271,6 +2275,17 @@
       }
     }
     desenhaGrafico(IDS_FIN, r.monthly, visao);
+    var ambosComValor = state.chartView === "ambos" && (!so || state.histSerie);
+    if (ambosComValor && r.monthly.some(function (m) { return Math.abs(m.gastos) > 0.004; }) &&
+        r.monthly.some(function (m) { return Math.abs(m.rendas) > 0.004; })) {
+      so = "";
+      document.getElementById(IDS_FIN.legenda).innerHTML = VISOES.ambos.series.map(function (se) {
+        var off = state.histSerie && state.histSerie !== se.nome;
+        return '<span class="lg-btn' + (off ? " off" : "") + '" role="button" tabindex="0" data-serie="' + se.nome +
+          '" aria-pressed="' + (state.histSerie === se.nome) + '" title="Mostrar só ' + se.nome.toLowerCase() +
+          '"><i style="background:' + se.cor + '"></i>' + se.nome + "</span>";
+      }).join("");
+    }
     if (so) {
       var hint = document.getElementById(IDS_FIN.hint);
       hint.textContent += " · só " + so + " neste filtro";
@@ -2921,6 +2936,17 @@
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape") fechaDropdowns();
   });
+
+  var histLeg = document.getElementById("chartLegend");
+  function cliqueLegendaHist(e) {
+    var b = e.target.closest(".lg-btn"); if (!b) return;
+    if (e.type === "keydown" && e.key !== "Enter" && e.key !== " ") return;
+    e.preventDefault();
+    state.histSerie = state.histSerie === b.dataset.serie ? null : b.dataset.serie;
+    render();
+  }
+  histLeg.addEventListener("click", cliqueLegendaHist);
+  histLeg.addEventListener("keydown", cliqueLegendaHist);
 
   var patLeg = document.getElementById("patChartLegend");
   function cliqueLegendaPat(e) {
