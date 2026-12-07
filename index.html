@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=32">
+<link rel="stylesheet" href="css/app.css?v=33">
 </head>
 <body>
 <!-- Tela de login -->
@@ -54,6 +54,10 @@
           <button type="button" data-mod="fit">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5v11M17.5 6.5v11M3 9.5v5M21 9.5v5M6.5 12h11"/></svg>
             <span>Fitness</span>
+          </button>
+          <button type="button" data-mod="soc">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            <span>Social</span>
           </button>
         </nav>
       </div>
@@ -144,6 +148,13 @@
     </div>
     <div id="cook-root"></div>
   </section>
+  <section class="cook soc-only" id="soc" aria-labelledby="mod-title">
+    <div class="seg cook-tabs" id="soc-tabs" role="group" aria-label="Social">
+      <button type="button" data-tab="bdays" aria-pressed="true">Aniversários</button>
+      <button type="button" data-tab="events" aria-pressed="false">Eventos</button>
+    </div>
+    <div id="soc-root"></div>
+  </section>
   <section class="fit fit-only" id="fit" aria-labelledby="mod-title">
     <div class="notice fit-soon">
       <svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3 9.5v5M21 9.5v5M6.5 12h11"/></svg>
@@ -165,6 +176,7 @@
   </div>
 </div>
 
+<button class="fab soc-only" id="soc-fab" type="button" aria-label="Nova pessoa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
 <button class="fab cook-only" id="cook-fab" type="button" aria-label="Nova receita"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
 <button class="fab fin-only" id="fin-fab" type="button" aria-label="Novo lançamento"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
 <button class="fab" id="fab" type="button" aria-label="Nova tarefa" hidden>
@@ -441,6 +453,58 @@
   </div>
 </div>
 
+<!-- Folha: pessoa (Social) -->
+<div class="overlay" id="ov-person" hidden>
+  <form class="sheet" id="sp" autocomplete="off" role="dialog" aria-labelledby="sp-h">
+    <div class="grab"></div>
+    <h3 id="sp-h">Nova pessoa</h3>
+    <div class="field"><label for="sp-name">Nome</label><input id="sp-name" maxlength="120" placeholder="Ex.: Marta"></div>
+    <div class="field"><label>Classificação</label>
+      <div class="seg" id="sp-tag" role="group" aria-label="Classificação">
+        <button type="button" data-v="familia_amigos" aria-pressed="true">Família e Amigos</button>
+        <button type="button" data-v="profissional" aria-pressed="false">Profissional</button>
+      </div>
+    </div>
+    <div class="field"><label>Aniversário <span class="lbl-hint">o ano é opcional, serve para mostrar a idade</span></label>
+      <div class="soc-bday">
+        <input id="sp-day" type="number" min="1" max="31" inputmode="numeric" placeholder="Dia" aria-label="Dia">
+        <select id="sp-month" aria-label="Mês"></select>
+        <input id="sp-year" type="number" min="1900" max="2100" inputmode="numeric" placeholder="Ano" aria-label="Ano">
+      </div>
+    </div>
+    <div class="field"><label for="sp-notes">Observações</label><textarea id="sp-notes" rows="2" maxlength="2000" placeholder="Ideias de presente, quem é, como conheceu"></textarea></div>
+    <div class="actions">
+      <button type="button" class="btn danger" id="sp-del">Excluir</button>
+      <div class="right"><button type="button" class="btn secondary" id="sp-cancel">Cancelar</button><button type="submit" class="btn" id="sp-save">Salvar</button></div>
+    </div>
+  </form>
+</div>
+
+<!-- Folha: evento (Social) -->
+<div class="overlay" id="ov-sevent" hidden>
+  <form class="sheet" id="se" autocomplete="off" role="dialog" aria-labelledby="se-h">
+    <div class="grab"></div>
+    <h3 id="se-h">Novo evento</h3>
+    <div class="field"><label for="se-title">Evento</label><input id="se-title" maxlength="200" placeholder="Ex.: Casamento do Thiago"></div>
+    <div class="bulk-grid">
+      <label class="mini"><span>Data</span><input id="se-date" type="date"></label>
+      <label class="mini"><span>Horário</span><input id="se-time" type="time"></label>
+    </div>
+    <div class="field"><label for="se-loc">Local</label><input id="se-loc" maxlength="200" placeholder="Onde vai ser"></div>
+    <div class="field"><label>Classificação</label>
+      <div class="seg" id="se-tag" role="group" aria-label="Classificação">
+        <button type="button" data-v="familia_amigos" aria-pressed="true">Família e Amigos</button>
+        <button type="button" data-v="profissional" aria-pressed="false">Profissional</button>
+      </div>
+    </div>
+    <div class="field"><label for="se-notes">Observações</label><textarea id="se-notes" rows="2" maxlength="2000" placeholder="Traje, presente, quem vai"></textarea></div>
+    <div class="actions">
+      <button type="button" class="btn danger" id="se-del">Excluir</button>
+      <div class="right"><button type="button" class="btn secondary" id="se-cancel">Cancelar</button><button type="submit" class="btn" id="se-save">Salvar</button></div>
+    </div>
+  </form>
+</div>
+
 <!-- Folha: vinho -->
 <div class="overlay" id="ov-wine" hidden>
   <form class="sheet" id="wf" autocomplete="off" role="dialog" aria-labelledby="wf-h">
@@ -535,6 +599,6 @@
 </div>
 
 <div class="toast" id="toast" role="status" hidden></div>
-<script type="module" src="js/app.js?v=32"></script>
+<script type="module" src="js/app.js?v=33"></script>
 </body>
 </html>

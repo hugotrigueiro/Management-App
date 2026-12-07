@@ -1,7 +1,8 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm";
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js";
-import { buildState as buildFinance, buildFIN } from "./finance.js?v=32";
-import { initCook } from "./cook.js?v=32";
+import { buildState as buildFinance, buildFIN } from "./finance.js?v=33";
+import { initCook } from "./cook.js?v=33";
+import { initSocial } from "./social.js?v=33";
 
 const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "pkce" }
@@ -183,6 +184,9 @@ function subscribe() {
   }
   for (const table of ["recipes", "wines"]) {
     channel.on("postgres_changes", { event: "*", schema: "public", table }, () => { if (cook) cook.reload(); });
+  }
+  for (const table of ["social_people", "social_events"]) {
+    channel.on("postgres_changes", { event: "*", schema: "public", table }, () => { if (social) social.reload(); });
   }
   channel.subscribe();
 }
@@ -940,25 +944,31 @@ $("btn-sync").addEventListener("click", async () => {
 });
 
 /* ================= Seções: Tarefas / Finanças ================= */
-const MOD_TITLES = { tasks: "Tarefas", fin: "Finanças", cook: "Culinária", fit: "Fitness" };
+const MOD_TITLES = { tasks: "Tarefas", fin: "Finanças", cook: "Culinária", fit: "Fitness", soc: "Social" };
+let social = null;
 let cook = null;
 function applyMod() {
   const hasFin = S.finSources.length > 0;
   // Culinária mora no primeiro ambiente pessoal (Casa), compartilhado com quem é membro dele.
   const home = S.workspaces.find((w) => w.kind === "pessoal");
   const hasCook = !!home;
-  if (!MOD_TITLES[S.mod] || (S.mod === "fin" && !hasFin) || (S.mod === "cook" && !hasCook)) S.mod = "tasks";
+  if (!MOD_TITLES[S.mod] || (S.mod === "fin" && !hasFin) || ((S.mod === "cook" || S.mod === "soc") && !hasCook)) S.mod = "tasks";
   // Fitness existe para todo mundo, então o menu de seções aparece sempre.
   document.body.classList.toggle("no-fin", false);
   document.body.classList.toggle("mod-fit", S.mod === "fit");
+  document.body.classList.toggle("mod-soc", S.mod === "soc");
   document.body.classList.toggle("mod-fin", S.mod === "fin");
   document.body.classList.toggle("mod-cook", S.mod === "cook");
   $("modnav").querySelector('[data-mod="fin"]').hidden = !hasFin;
   $("modnav").querySelector('[data-mod="cook"]').hidden = !hasCook;
+  $("modnav").querySelector('[data-mod="soc"]').hidden = !hasCook;
   if (hasCook) {
     if (!cook) cook = initCook({ sb, h, $, toast, fail, store });
     cook.setWorkspace(home.id);
     if (S.mod === "cook") cook.show();
+    if (!social) social = initSocial({ sb, h, $, toast, fail, store });
+    social.setWorkspace(home.id);
+    if (S.mod === "soc") social.show();
   }
   for (const b of $("modnav").querySelectorAll("button")) {
     if (b.dataset.mod === S.mod) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
@@ -1006,7 +1016,7 @@ function mountPainel(fin, quando) {
   window.__FIN__ = fin;
   const old = $("fin-frame");
   if (old && old.contentWindow && old.contentWindow.__aplicarDados) { old.contentWindow.__aplicarDados(fin, quando); return; }
-  const fr = h("iframe", { id: "fin-frame", src: "fin/painel.html?v=32", title: "Painel de finanças", scrolling: "no" });
+  const fr = h("iframe", { id: "fin-frame", src: "fin/painel.html?v=33", title: "Painel de finanças", scrolling: "no" });
   fr.addEventListener("load", () => {
     const doc = fr.contentDocument; if (!doc) return;
     const fit = () => { fr.style.height = doc.documentElement.scrollHeight + "px"; };
