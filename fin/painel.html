@@ -416,6 +416,15 @@
   .card .val.neg { color: var(--gastos-ink); }
   .card .val.pos { color: var(--rendas-ink); }
 
+  .chart-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px 16px; flex-wrap: wrap; }
+  .chart-total { margin-left: auto; text-align: right; line-height: 1.2; padding: 2px 0 6px; }
+  .chart-total .lbl { display: block; font-size: 10.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+  .chart-total b { font-family: var(--display, inherit); font-size: 19px; font-weight: 700; color: var(--ink); }
+  .chart-total b.neg { color: var(--gastos-ink); }
+  .chart-total b.pos { color: var(--rendas-ink); }
+  .legend .lg-btn { cursor: pointer; user-select: none; border-radius: 6px; padding: 2px 6px; margin: -2px -6px; }
+  .legend .lg-btn:hover { background: var(--surface-2); }
+  .legend .lg-btn.off { opacity: .4; text-decoration: line-through; }
   .chartbox {
     position: relative;
     background: var(--surface); border: 1px solid var(--line);
@@ -1075,7 +1084,10 @@
       </select>
     </div>
     <div class="chartbox">
-      <div class="legend" id="rendLegend"></div>
+      <div class="chart-top">
+        <div class="legend" id="rendLegend"></div>
+        <div class="chart-total" id="rendTotal" hidden><span class="lbl"></span><b></b></div>
+      </div>
       <div class="chartscroll" id="rendScroll"></div>
       <div class="tip" id="rendTip" hidden></div>
     </div>
@@ -2271,7 +2283,7 @@
     // até o fim do mês corrente: parar em "hoje" esconderia o mês vigente.
     from: INICIO_HIST, to: mb[1],
     cats: [], movs: ["Saldo", "Valor"], descs: [], titular: "Todos",
-    chartView: "ambos", rendView: "abs"
+    chartView: "ambos", rendView: "abs", patSerie: null
   };
 
   function valoresDe(col) {
@@ -2389,6 +2401,39 @@
     return { serie: serie, pl: serieePl };
   }
 
+  // Total da métrica visível no gráfico de rendimento, dentro do período filtrado.
+  function totalRend(vr, dados) {
+    function soma(f) { return dados.reduce(function (a, d) { return a + f(d); }, 0); }
+    var sim = function (d) { return d.pl / 350; };
+    switch (PAT.rendView) {
+      case "abs": return { lbl: "Rendimento total no período", v: soma(function (d) { return d.rend; }), moeda: true, sinal: true };
+      case "pct": return { lbl: "Rendimento acumulado no período",
+        v: (dados.reduce(function (a, d) { return a * (1 + d.pct / 100); }, 1) - 1) * 100, casas: 2, sinal: true };
+      case "sobre":
+        var plFim = dados.length ? dados[dados.length - 1].pl : 0;
+        return { lbl: "Rendimento total ÷ patrimônio atual",
+          v: plFim ? soma(function (d) { return d.rend; }) / plFim * 100 : 0, casas: 3, sinal: true };
+      case "sim": return { lbl: "Renda simulada total no período", v: soma(sim), moeda: true };
+      case "covGastos":
+        var g = soma(function (d) { return d.gastos; });
+        return { lbl: "Renda simulada ÷ gastos do período", v: g ? soma(sim) / g * 100 : 0, casas: 1 };
+      case "covRendas":
+        var rr = soma(function (d) { return d.rendas; });
+        return { lbl: "Renda simulada ÷ rendas do período", v: rr ? soma(sim) / rr * 100 : 0, casas: 1 };
+    }
+    return null;
+  }
+  function pintaTotalRend(vr, dados) {
+    var el = document.getElementById("rendTotal");
+    var t = dados.length >= 2 ? totalRend(vr, dados) : null;
+    if (!t) { el.hidden = true; return; }
+    el.hidden = false;
+    el.querySelector(".lbl").textContent = t.lbl;
+    var b = el.querySelector("b");
+    b.textContent = t.moeda ? money(t.v) : pctN(t.v, t.casas);
+    b.className = t.sinal ? (t.v < 0 ? "neg" : "pos") : "";
+  }
+
   function renderPat() {
     var r = computePat();
     var u = r.ultimo;
@@ -2408,11 +2453,29 @@
     põeP("pInvest", u.inv, u.ativos ? pct((u.inv / u.ativos) * 100) + " dos ativos" : quando);
     põeP("pImoveis", u.imo, "imóvel menos financiamento");
 
-    desenhaGrafico(IDS_PAT, r.monthly, VISOES_PAT[PAT.chartView] || VISOES_PAT.ambos);
+    var vp = VISOES_PAT[PAT.chartView] || VISOES_PAT.ambos;
+    var soSerie = vp === VISOES_PAT.ambos && PAT.patSerie;
+    if (soSerie) {
+      var se1 = vp.series.filter(function (x) { return x.nome === PAT.patSerie; })[0];
+      vp = { titulo: (PAT.patSerie === "Ativos" ? "Ativos" : "Passivos") + " por Mês", casas: vp.casas,
+             series: [se1], tooltip: vp.tooltip };
+    }
+    desenhaGrafico(IDS_PAT, r.monthly, vp);
+    if (PAT.chartView === "ambos") {
+      // Legenda clicável: Ativos mostra só ativos, Passivos só passivos; clicar de novo volta aos dois.
+      document.getElementById(IDS_PAT.legenda).innerHTML = VISOES_PAT.ambos.series.map(function (se) {
+        var off = PAT.patSerie && PAT.patSerie !== se.nome;
+        return '<span class="lg-btn' + (off ? " off" : "") + '" role="button" tabindex="0" data-serie="' + se.nome +
+          '" aria-pressed="' + (PAT.patSerie === se.nome) + '" title="Mostrar só ' + se.nome.toLowerCase() +
+          '"><i style="background:' + se.cor + '"></i>' + se.nome + "</span>";
+      }).join("");
+    }
 
     var vr = VISOES_REND[PAT.rendView] || VISOES_REND.abs;
     var rd = computeRend();
-    desenhaLinhas(IDS_REND, vr.dados === "pl" ? rd.pl : rd.serie, vr);
+    var dRend = vr.dados === "pl" ? rd.pl : rd.serie;
+    desenhaLinhas(IDS_REND, dRend, vr);
+    pintaTotalRend(vr, dRend);
 
     document.getElementById("patChartHint").textContent =
       document.getElementById("patChartHint").textContent +
@@ -2858,6 +2921,17 @@
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape") fechaDropdowns();
   });
+
+  var patLeg = document.getElementById("patChartLegend");
+  function cliqueLegendaPat(e) {
+    var b = e.target.closest(".lg-btn"); if (!b) return;
+    if (e.type === "keydown" && e.key !== "Enter" && e.key !== " ") return;
+    e.preventDefault();
+    PAT.patSerie = PAT.patSerie === b.dataset.serie ? null : b.dataset.serie;
+    renderPat();
+  }
+  patLeg.addEventListener("click", cliqueLegendaPat);
+  patLeg.addEventListener("keydown", cliqueLegendaPat);
 
   var segPatChart = document.getElementById("segPatChart");
   segPatChart.addEventListener("click", function (e) {
