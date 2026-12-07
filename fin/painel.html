@@ -1,7 +1,7 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 
 <title>Finanças Hugo &amp; Bárbara</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <style>
   :root {
     color-scheme: light;
@@ -565,6 +565,187 @@
     .dates { flex-wrap: wrap; }
     .dates input[type="date"] { flex: 1 1 120px; }
     .section-head { flex-wrap: wrap; }
+  }
+
+  /* =====================================================================
+     Identidade visual do app (Management App)
+     Mesma paleta, fontes, cantos e controles da seção Tarefas. Fica por
+     último para valer sobre o tema original do dashboard.
+     ===================================================================== */
+  :root {
+    --plane:       #f3f4f1;
+    --surface:     #ffffff;
+    --surface-2:   #f7f8f5;
+    --ink:         #18202e;
+    --ink-2:       #424b5a;
+    --muted:       #5f6878;
+    --line:        #dfe2e6;
+    --line-strong: #cdd2d9;
+    --accent:      #2b4fc7;
+    --accent-soft: #e5eafb;
+    --accent-track:#e5eafb;
+    --accent-sel:  #d6defa;
+
+    --gastos:      #d14b3f;
+    --rendas:      #2f9a68;
+    --pl:          #2b4fc7;
+    --gastos-ink:  #c2362b;
+    --rendas-ink:  #23845a;
+
+    --good:        #2f9a68;
+    --good-ink:    #23845a;
+    --good-bg:     #e2f3ea;
+    --warn:        #d9962a;
+    --warn-ink:    #a86400;
+    --warn-bg:     #fbefd9;
+    --crit:        #d14b3f;
+    --crit-ink:    #c2362b;
+    --crit-bg:     #fbe5e2;
+
+    --sans: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+    --mono: "IBM Plex Sans", "Segoe UI", system-ui, -apple-system, sans-serif;
+    --display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+    --r: 14px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --plane:       #11151d;
+      --surface:     #1a202b;
+      --surface-2:   #1f2633;
+      --ink:         #e9ecf2;
+      --ink-2:       #c3cad6;
+      --muted:       #9aa3b4;
+      --line:        #2b3240;
+      --line-strong: #3a4252;
+      --accent:      #7d9bff;
+      --accent-soft: #232c45;
+      --accent-track:#232c45;
+      --accent-sel:  #2c3858;
+
+      --gastos:      #ff7b6e;
+      --rendas:      #5fd39c;
+      --pl:          #7d9bff;
+      --gastos-ink:  #ff7b6e;
+      --rendas-ink:  #5fd39c;
+
+      --good:        #5fd39c;
+      --good-ink:    #5fd39c;
+      --good-bg:     #1c3a2d;
+      --warn:        #f0b45a;
+      --warn-ink:    #f0b45a;
+      --warn-bg:     #3a2e1a;
+      --crit:        #ff7b6e;
+      --crit-ink:    #ff7b6e;
+      --crit-bg:     #3d2120;
+    }
+  }
+  body { font-family: var(--sans); font-size: 15px; }
+  .masthead { display: none !important; }
+
+  /* abas: controle segmentado, como Abertas/Concluídas nas Tarefas */
+  .tabs {
+    display: inline-flex; gap: 2px; margin-top: 2px; padding: 3px;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+  }
+  .tab {
+    font-size: 14px; font-weight: 500; color: var(--muted);
+    padding: 7px 14px; margin: 0; border: 0; border-radius: 7px;
+  }
+  .tab:hover { color: var(--ink); }
+  .tab[aria-selected="true"] { background: var(--accent-soft); color: var(--accent); font-weight: 600; border: 0; }
+
+  /* rótulos pequenos: mesma voz dos cabeçalhos de seção das Tarefas */
+  .panelpick .lbl, .field > span.lbl, .card .lbl, .xfilter .lbl, details.notes summary, .tip .m, .inv .k {
+    font-family: var(--sans); font-size: 11.5px; font-weight: 600; letter-spacing: .07em; color: var(--muted);
+  }
+  .xfilter .lbl { color: var(--accent); }
+
+  /* controles: cantos de 10px, como os filtros e campos do app */
+  .panelpick select, .viewsel, input[type="date"], .ms-btn {
+    font-family: var(--sans); font-size: 14px; font-weight: 500; color: var(--ink);
+    background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+  }
+  .panelpick select { padding: 7px 12px; font-weight: 600; }
+  .viewsel { padding: 6px 10px; font-size: 13px; }
+  input[type="date"] { padding: 6px 10px; font-size: 14px; }
+  .ms-btn { padding: 6px 28px 6px 12px; font-size: 14px; }
+  .ms-btn.on { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+  .ms-pop { border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 12px 32px rgba(15, 22, 40, .18); }
+  .ms-pop label { border-radius: 8px; font-size: 14px; }
+
+  .seg { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 3px; }
+  .seg button { font-size: 13.5px; color: var(--muted); padding: 5px 12px; border-radius: 7px; }
+  .seg button[aria-pressed="true"],
+  :root[data-theme="dark"] .seg button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
+
+  .presets button {
+    font-size: 13px; color: var(--ink); background: var(--surface);
+    border: 1px solid var(--line); padding: 4px 12px;
+  }
+  .presets button:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+
+  /* filtros: o bloco vira só um agrupamento, sem caixa própria */
+  .filters { background: transparent; border: 0; padding: 4px 0 0; margin-top: 16px; gap: 12px 20px; }
+
+  /* cartões */
+  .card, .table-shell, .chartbox, details.notes, .pending {
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--r);
+  }
+  .card { padding: 14px 16px 15px; gap: 8px; }
+  .card .val { font-family: var(--display); font-weight: 700; letter-spacing: -0.015em; }
+  .card .sub { font-size: 12.5px; color: var(--muted); }
+  .meter .track { height: 8px; border-radius: 5px; }
+  .meter .fill { border-radius: 5px; }
+  .meter .foot { font-size: 12px; }
+
+  /* títulos de seção */
+  .section-head { margin: 28px 0 10px; }
+  .section-head h2 { font-family: var(--display); font-size: 18px; font-weight: 700; letter-spacing: -0.01em; }
+  .section-head .hint { font-size: 12.5px; }
+
+  /* tabelas */
+  thead th {
+    font-family: var(--sans); font-size: 11px; font-weight: 600; letter-spacing: .06em;
+    color: var(--muted); background: var(--surface-2); border-bottom: 1px solid var(--line);
+  }
+  thead th:hover, thead th[data-active="1"] { color: var(--accent); }
+  tbody td, tfoot td { font-family: var(--sans); font-size: 13.5px; }
+  tbody td:first-child, tfoot td:first-child { font-size: 14px; }
+  tfoot td { background: var(--surface-2); border-top: 1px solid var(--line-strong); }
+  .tbl-tx td.l { font-size: 13.5px; }
+  .tbl-tx tbody td:first-child, .tbl-tx tfoot td:first-child { font-size: 12.5px; }
+
+  /* filtros ativos (etiquetas no topo) */
+  .xfilter { background: var(--accent-soft); border: 0; border-radius: 12px; padding: 10px 14px; }
+  .xchip { background: var(--accent); color: var(--accent-ink, #fff); font-size: 13px; }
+  @media (prefers-color-scheme: dark) { .xchip { color: #0f1420; } .xchip .x { background: rgba(15,20,32,.18); } }
+  kbd { font-family: var(--sans); border-color: var(--line); border-radius: 5px; background: var(--surface); }
+
+  /* gráficos e dicas */
+  .chartbox { padding: 14px 16px 10px; }
+  .legend span { font-size: 13px; color: var(--muted); }
+  .legend i { border-radius: 4px; }
+  .chart-tick, .chart-xlab, .chart-val { font-family: var(--sans); }
+  .tip { border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 12px 32px rgba(15, 22, 40, .18); padding: 10px 12px; }
+  .tip .r { font-size: 13px; }
+
+  /* selos de meta */
+  .chip { font-size: 12px; }
+  .chip.is-crit, .chip.is-warn, .chip.is-good { box-shadow: none; }
+
+  details.notes li { font-size: 13px; }
+  details.notes code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; border-radius: 5px; }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .chart-val.dentro { fill: #0f1420; }
+  }
+  @media (max-width: 560px) {
+    .card .val, .cards-5 .card .val { font-size: clamp(15px, 4.6vw, 19px); }
+    .card .lbl { font-size: 10.5px; letter-spacing: .05em; }
+    .tabs { display: flex; }
+    .tab { flex: 1; text-align: center; padding: 7px 8px; }
+    .section-head h2 { font-size: 16.5px; }
+    tbody td, tfoot td { font-size: 12.5px; }
   }
 </style>
 
