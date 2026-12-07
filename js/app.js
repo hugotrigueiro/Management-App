@@ -1,6 +1,6 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm";
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js";
-import { buildState as buildFinance, buildFIN } from "./finance.js?v=26";
+import { buildState as buildFinance, buildFIN } from "./finance.js?v=27";
 
 const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "pkce" }
@@ -277,6 +277,7 @@ function renderFilters() {
   [...$("fview").options].forEach((o) => { if (o.value === "client") o.hidden = !isWork(ws); });
   if (S.view === "client" && !isWork(ws)) { S.view = "date"; $("fview").value = "date"; }
   $("fsort").textContent = S.sort === "asc" ? "Data ↑ mais antiga" : "Data ↓ mais recente";
+  $("fsort").hidden = S.status === "done";
   $("st-open").setAttribute("aria-pressed", String(S.status === "open"));
   $("st-done").setAttribute("aria-pressed", String(S.status === "done"));
   $("wsedit").hidden = !ws;
@@ -372,7 +373,8 @@ function render() {
   }
 
   const key = S.status === "open" ? "due_date" : "done_at";
-  const dir = S.sort === "desc" ? -1 : 1;
+  // Concluídas: sempre da conclusão mais recente para a mais antiga.
+  const dir = S.status === "done" || S.sort === "desc" ? -1 : 1;
   list.sort((a, b) => {
     const x = a[key] || "", y = b[key] || "";
     if (!x !== !y) return x ? -1 : 1;
@@ -986,7 +988,7 @@ function mountPainel(fin, quando) {
   window.__FIN__ = fin;
   const old = $("fin-frame");
   if (old && old.contentWindow && old.contentWindow.__aplicarDados) { old.contentWindow.__aplicarDados(fin, quando); return; }
-  const fr = h("iframe", { id: "fin-frame", src: "fin/painel.html?v=26", title: "Painel de finanças", scrolling: "no" });
+  const fr = h("iframe", { id: "fin-frame", src: "fin/painel.html?v=27", title: "Painel de finanças", scrolling: "no" });
   fr.addEventListener("load", () => {
     const doc = fr.contentDocument; if (!doc) return;
     const fit = () => { fr.style.height = doc.documentElement.scrollHeight + "px"; };
