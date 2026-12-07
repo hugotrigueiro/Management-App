@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=27">
+<link rel="stylesheet" href="css/app.css?v=29">
 </head>
 <body>
 <!-- Tela de login -->
@@ -46,6 +46,10 @@
           <button type="button" data-mod="fin">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 6-6"/></svg>
             <span>Finanças</span>
+          </button>
+          <button type="button" data-mod="cook">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3zm0 0v7"/></svg>
+            <span>Culinária</span>
           </button>
         </nav>
       </div>
@@ -129,6 +133,13 @@
     <p class="fin-status" id="fin-status"></p>
     <div id="fin-root"></div>
   </section>
+  <section class="cook cook-only" id="cook" aria-labelledby="mod-title">
+    <div class="seg cook-tabs" id="cook-tabs" role="group" aria-label="Culinária">
+      <button type="button" data-tab="recipes" aria-pressed="true">Receitas</button>
+      <button type="button" data-tab="wines" aria-pressed="false">Inventário de vinhos</button>
+    </div>
+    <div id="cook-root"></div>
+  </section>
 </div>
 
 <!-- Barra de ações em massa -->
@@ -143,6 +154,7 @@
   </div>
 </div>
 
+<button class="fab cook-only" id="cook-fab" type="button" aria-label="Nova receita"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
 <button class="fab fin-only" id="fin-fab" type="button" aria-label="Novo lançamento"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
 <button class="fab" id="fab" type="button" aria-label="Nova tarefa" hidden>
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
@@ -326,6 +338,77 @@
   </form>
 </div>
 
+<!-- Folha: receita (ver e editar) -->
+<div class="overlay" id="ov-recipe" hidden>
+  <div class="sheet" id="rv" role="dialog" aria-labelledby="rv-title">
+    <div class="grab"></div>
+    <div class="sheet-head"><h3 id="rv-title"></h3><button type="button" class="toolbtn favtoggle" id="rv-fav">☆ Favoritar</button></div>
+    <div class="meta" id="rv-meta"></div>
+    <div class="rv-body" id="rv-body"></div>
+    <div class="actions"><span></span><div class="right">
+      <button type="button" class="btn secondary" id="rv-close">Fechar</button>
+      <button type="button" class="btn" id="rv-edit">Editar</button>
+    </div></div>
+  </div>
+  <form class="sheet" id="rf" autocomplete="off" hidden>
+    <div class="grab"></div>
+    <h3 id="rf-h">Nova receita</h3>
+    <div class="field"><label for="rf-title">Nome</label><input id="rf-title" maxlength="200" required placeholder="Ex.: Risoto de cogumelos"></div>
+    <div class="bulk-grid">
+      <label class="mini"><span>Categoria</span><input id="rf-cat" list="rf-cat-list" maxlength="60" placeholder="Ex.: Prato principal"></label>
+      <label class="mini"><span>Tempo (min)</span><input id="rf-min" type="number" min="0" max="10000" inputmode="numeric" placeholder="40"></label>
+      <label class="mini"><span>Porções</span><input id="rf-serv" type="number" min="0" max="1000" inputmode="numeric" placeholder="4"></label>
+      <label class="mini"><span>Nota</span><select id="rf-rating"><option value="">Sem nota</option><option value="5">★★★★★</option><option value="4">★★★★☆</option><option value="3">★★★☆☆</option><option value="2">★★☆☆☆</option><option value="1">★☆☆☆☆</option></select></label>
+    </div>
+    <datalist id="rf-cat-list"></datalist>
+    <div class="field"><label for="rf-ing">Ingredientes <span class="lbl-hint">uma linha por ingrediente</span></label><textarea id="rf-ing" rows="6" placeholder="300 g de arroz arbóreo&#10;200 g de cogumelos&#10;1 cebola"></textarea></div>
+    <div class="field"><label for="rf-steps">Modo de preparo <span class="lbl-hint">uma linha por passo</span></label><textarea id="rf-steps" rows="7" placeholder="Refogue a cebola na manteiga&#10;Junte o arroz e o vinho branco"></textarea></div>
+    <div class="field"><label for="rf-tags">Etiquetas <span class="lbl-hint">separadas por vírgula</span></label><input id="rf-tags" maxlength="200" placeholder="vegetariano, rápido, jantar"></div>
+    <div class="field"><label for="rf-src">Fonte ou link</label><input id="rf-src" maxlength="500" placeholder="https://… ou livro, pessoa"></div>
+    <div class="field"><label for="rf-notes">Observações</label><textarea id="rf-notes" rows="2" maxlength="2000" placeholder="Dicas, variações, com que vinho combina"></textarea></div>
+    <label class="checkline"><input type="checkbox" id="rf-fav"> Favorita</label>
+    <div class="actions">
+      <button type="button" class="btn danger" id="rf-del">Excluir</button>
+      <div class="right">
+        <button type="button" class="btn secondary" id="rf-cancel">Cancelar</button>
+        <button type="submit" class="btn" id="rf-save">Salvar</button>
+      </div>
+    </div>
+  </form>
+</div>
+
+<!-- Folha: vinho -->
+<div class="overlay" id="ov-wine" hidden>
+  <form class="sheet" id="wf" autocomplete="off" role="dialog" aria-labelledby="wf-h">
+    <div class="grab"></div>
+    <h3 id="wf-h">Novo vinho</h3>
+    <div class="field"><label for="wf-name">Nome do vinho</label><input id="wf-name" maxlength="200" required placeholder="Ex.: Catena Malbec"></div>
+    <div class="bulk-grid">
+      <label class="mini"><span>Produtor</span><input id="wf-producer" list="wf-producer-list" maxlength="120"></label>
+      <label class="mini"><span>Tipo</span><select id="wf-type"></select></label>
+      <label class="mini"><span>Uva(s)</span><input id="wf-grape" list="wf-grape-list" maxlength="120" placeholder="Malbec"></label>
+      <label class="mini"><span>Safra</span><input id="wf-vintage" type="number" min="1800" max="2200" inputmode="numeric" placeholder="2021"></label>
+      <label class="mini"><span>País</span><input id="wf-country" list="wf-country-list" maxlength="60" placeholder="Argentina"></label>
+      <label class="mini"><span>Região</span><input id="wf-region" list="wf-region-list" maxlength="80" placeholder="Mendoza"></label>
+      <label class="mini"><span>Garrafas</span><input id="wf-qty" type="number" min="0" max="9999" inputmode="numeric" value="1"></label>
+      <label class="mini"><span>Preço por garrafa (R$)</span><input id="wf-price" inputmode="decimal" placeholder="0,00"></label>
+      <label class="mini"><span>Onde está</span><input id="wf-loc" list="wf-loc-list" maxlength="80" placeholder="Adega, armário…"></label>
+      <label class="mini"><span>Beber até (ano)</span><input id="wf-until" type="number" min="1800" max="2300" inputmode="numeric" placeholder="2028"></label>
+      <label class="mini"><span>Nota</span><select id="wf-rating"><option value="">Sem nota</option><option value="5">★★★★★</option><option value="4">★★★★☆</option><option value="3">★★★☆☆</option><option value="2">★★☆☆☆</option><option value="1">★☆☆☆☆</option></select></label>
+    </div>
+    <datalist id="wf-producer-list"></datalist><datalist id="wf-grape-list"></datalist><datalist id="wf-country-list"></datalist><datalist id="wf-region-list"></datalist><datalist id="wf-loc-list"></datalist>
+    <div class="field"><label for="wf-pair">Harmonização</label><input id="wf-pair" maxlength="300" placeholder="Carnes vermelhas, queijos curados"></div>
+    <div class="field"><label for="wf-notes">Observações</label><textarea id="wf-notes" rows="2" maxlength="2000" placeholder="Onde comprou, presente de quem, impressões"></textarea></div>
+    <div class="actions">
+      <button type="button" class="btn danger" id="wf-del">Excluir</button>
+      <div class="right">
+        <button type="button" class="btn secondary" id="wf-cancel">Cancelar</button>
+        <button type="submit" class="btn" id="wf-save">Salvar</button>
+      </div>
+    </div>
+  </form>
+</div>
+
 <!-- Folha: ditado por voz -->
 <div class="overlay" id="ov-voice" hidden>
   <div class="sheet compact voice-sheet" role="dialog" aria-labelledby="voice-title">
@@ -388,6 +471,6 @@
 </div>
 
 <div class="toast" id="toast" role="status" hidden></div>
-<script type="module" src="js/app.js?v=27"></script>
+<script type="module" src="js/app.js?v=29"></script>
 </body>
 </html>

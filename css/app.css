@@ -299,7 +299,9 @@ section.late h2 { color: var(--danger); }
 
 /* Seções do app (Tarefas / Finanças) */
 body:not(.mod-fin) .fin-only { display: none !important; }
-body.mod-fin .task-only, body.mod-fin #fab, body.mod-fin #bulkbar { display: none !important; }
+body:not(.mod-cook) .cook-only { display: none !important; }
+body.mod-fin .task-only, body.mod-fin #fab, body.mod-fin #bulkbar,
+body.mod-cook .task-only, body.mod-cook #fab, body.mod-cook #bulkbar, body.mod-cook #btn-ai { display: none !important; }
 .brand { display: flex; align-items: center; gap: 14px; min-width: 0; }
 .modnav { display: inline-flex; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 3px; gap: 2px; }
 .modnav button { border: 0; background: none; border-radius: 9px; padding: 7px 14px; display: inline-flex; align-items: center; gap: 7px; font-weight: 600; color: var(--muted); }
@@ -428,3 +430,43 @@ body.no-fin .modnav { display: none; }
 .voice-text { min-height: 3.2em; margin: 8px 0 0; font-size: 17px; line-height: 1.45; }
 .voice-text.empty { color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { .voice-orb.on::after { animation: none; } }
+
+/* Culinária */
+.cook { padding: 12px 16px 0; display: grid; gap: 12px; }
+.cook-tabs { justify-self: start; }
+#cook-root { display: grid; gap: 12px; }
+#cook-list { display: grid; gap: 18px; }
+.cook-sel { border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 7px 10px; max-width: 220px; }
+.cook-sel.on { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+.cook-grid { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); }
+.cook-card { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: start; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 12px 12px 14px; min-width: 0; }
+.cook-open { border: 0; background: none; text-align: left; padding: 0; display: grid; gap: 5px; min-width: 0; color: inherit; }
+.cook-card .title { font-weight: 600; }
+.cook-card .desc { -webkit-line-clamp: 2; }
+.tag.stars { color: #c98a00; letter-spacing: 1px; }
+.favbtn { border: 0; background: none; font-size: 22px; line-height: 1; padding: 2px 4px; color: var(--muted); }
+.favbtn.on, .favtoggle.on { color: #c98a00; }
+.cook-card.wine { border-left: 4px solid var(--wt, var(--line)); }
+.cook-card.t-tinto { --wt: #8e2635; } .cook-card.t-branco { --wt: #d8c36a; } .cook-card.t-rose { --wt: #e79aa6; }
+.cook-card.t-espumante { --wt: #c9b878; } .cook-card.t-laranja { --wt: #e0913c; } .cook-card.t-sobremesa { --wt: #b77b2b; } .cook-card.t-fortificado { --wt: #5d2a3a; }
+.tag.wtype { background: color-mix(in srgb, var(--wt, var(--line)) 16%, transparent); border-color: transparent; color: var(--ink); font-weight: 600; }
+.cook-card.out { opacity: .6; }
+.qty { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--bg); }
+.qty button { border: 0; background: none; width: 34px; height: 34px; font-size: 18px; font-weight: 600; color: var(--accent); }
+.qty button:disabled { color: var(--muted); opacity: .5; cursor: default; }
+.qty .n { min-width: 26px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+.lbl-hint { font-weight: 400; color: var(--muted); font-size: 12px; margin-left: 4px; }
+.checkline { display: flex; gap: 8px; align-items: center; font-size: 14px; font-weight: 500; }
+.rv-body { display: grid; gap: 16px; }
+.rv-block h4 { margin: 0 0 6px; font: 600 12px/1.2 var(--font-body); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.rv-ing { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.rv-ing label { display: flex; gap: 10px; align-items: flex-start; cursor: pointer; }
+.rv-ing input { margin-top: 3px; accent-color: var(--ok); }
+.rv-ing input:checked + span { text-decoration: line-through; color: var(--muted); }
+.rv-steps { margin: 0; padding-left: 22px; display: grid; gap: 8px; }
+.rv-steps li::marker { color: var(--accent); font-weight: 700; }
+.rv-notes { margin: 0; white-space: pre-wrap; }
+.rv-body a { color: var(--accent); overflow-wrap: anywhere; }
+#rv .sheet-head h3 { overflow-wrap: anywhere; }
+@media (min-width: 720px) { .cook { padding: 12px 20px 0; } }
+@media (max-width: 719px) { .cook .tools .search { order: 0; flex: 1 1 100%; width: 100%; } }

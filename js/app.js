@@ -1,6 +1,7 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm";
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js";
-import { buildState as buildFinance, buildFIN } from "./finance.js?v=27";
+import { buildState as buildFinance, buildFIN } from "./finance.js?v=29";
+import { initCook } from "./cook.js?v=29";
 
 const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "pkce" }
@@ -179,6 +180,9 @@ function subscribe() {
   channel = sb.channel("tudo");
   for (const table of ["tasks", "task_assignees", "task_checklist_items", "workspaces", "workspace_members", "profiles", "notification_rules", "sheet_sources", "finance_sources"]) {
     channel.on("postgres_changes", { event: "*", schema: "public", table }, scheduleReload);
+  }
+  for (const table of ["recipes", "wines"]) {
+    channel.on("postgres_changes", { event: "*", schema: "public", table }, () => { if (cook) cook.reload(); });
   }
   channel.subscribe();
 }
@@ -936,12 +940,24 @@ $("btn-sync").addEventListener("click", async () => {
 });
 
 /* ================= Seções: Tarefas / Finanças ================= */
-const MOD_TITLES = { tasks: "Tarefas", fin: "Finanças" };
+const MOD_TITLES = { tasks: "Tarefas", fin: "Finanças", cook: "Culinária" };
+let cook = null;
 function applyMod() {
   const hasFin = S.finSources.length > 0;
-  if (!hasFin) S.mod = "tasks";
-  document.body.classList.toggle("no-fin", !hasFin);
+  // Culinária mora no primeiro ambiente pessoal (Casa), compartilhado com quem é membro dele.
+  const home = S.workspaces.find((w) => w.kind === "pessoal");
+  const hasCook = !!home;
+  if (!MOD_TITLES[S.mod] || (S.mod === "fin" && !hasFin) || (S.mod === "cook" && !hasCook)) S.mod = "tasks";
+  document.body.classList.toggle("no-fin", !hasFin && !hasCook);
   document.body.classList.toggle("mod-fin", S.mod === "fin");
+  document.body.classList.toggle("mod-cook", S.mod === "cook");
+  $("modnav").querySelector('[data-mod="fin"]').hidden = !hasFin;
+  $("modnav").querySelector('[data-mod="cook"]').hidden = !hasCook;
+  if (hasCook) {
+    if (!cook) cook = initCook({ sb, h, $, toast, fail, store });
+    cook.setWorkspace(home.id);
+    if (S.mod === "cook") cook.show();
+  }
   for (const b of $("modnav").querySelectorAll("button")) {
     if (b.dataset.mod === S.mod) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
   }
@@ -988,7 +1004,7 @@ function mountPainel(fin, quando) {
   window.__FIN__ = fin;
   const old = $("fin-frame");
   if (old && old.contentWindow && old.contentWindow.__aplicarDados) { old.contentWindow.__aplicarDados(fin, quando); return; }
-  const fr = h("iframe", { id: "fin-frame", src: "fin/painel.html?v=27", title: "Painel de finanças", scrolling: "no" });
+  const fr = h("iframe", { id: "fin-frame", src: "fin/painel.html?v=29", title: "Painel de finanças", scrolling: "no" });
   fr.addEventListener("load", () => {
     const doc = fr.contentDocument; if (!doc) return;
     const fit = () => { fr.style.height = doc.documentElement.scrollHeight + "px"; };
