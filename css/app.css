@@ -300,6 +300,8 @@ section.late h2 { color: var(--danger); }
 /* Seções do app (Tarefas / Finanças) */
 body:not(.mod-fin) .fin-only { display: none !important; }
 body:not(.mod-cook) .cook-only { display: none !important; }
+body:not(.mod-fit) .fit-only { display: none !important; }
+body.mod-fit .task-only, body.mod-fit #fab, body.mod-fit #bulkbar, body.mod-fit #btn-ai { display: none !important; }
 body.mod-fin .task-only, body.mod-fin #fab, body.mod-fin #bulkbar,
 body.mod-cook .task-only, body.mod-cook #fab, body.mod-cook #bulkbar, body.mod-cook #btn-ai { display: none !important; }
 .brand { display: flex; align-items: center; gap: 14px; min-width: 0; }
@@ -567,3 +569,8 @@ body.no-fin .modnav { display: none; }
 }
 @media (min-width: 720px) { .rc-page { max-width: 760px !important; } }
 @media (max-width: 719px) { .cook .rc-tools .search { flex: 1 1 0; width: 0; } }
+
+/* Fitness (reservada) */
+.fit { padding: 24px 16px 0; }
+.fit-soon { background: var(--surface); border: 1px dashed var(--line); border-radius: var(--radius); max-width: 520px; margin: 24px auto 0; padding: 40px 24px; }
+.fit-soon svg { color: var(--accent); }

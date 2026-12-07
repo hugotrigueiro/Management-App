@@ -1,7 +1,7 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm";
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js";
-import { buildState as buildFinance, buildFIN } from "./finance.js?v=31";
-import { initCook } from "./cook.js?v=31";
+import { buildState as buildFinance, buildFIN } from "./finance.js?v=32";
+import { initCook } from "./cook.js?v=32";
 
 const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "pkce" }
@@ -940,7 +940,7 @@ $("btn-sync").addEventListener("click", async () => {
 });
 
 /* ================= Seções: Tarefas / Finanças ================= */
-const MOD_TITLES = { tasks: "Tarefas", fin: "Finanças", cook: "Culinária" };
+const MOD_TITLES = { tasks: "Tarefas", fin: "Finanças", cook: "Culinária", fit: "Fitness" };
 let cook = null;
 function applyMod() {
   const hasFin = S.finSources.length > 0;
@@ -948,7 +948,9 @@ function applyMod() {
   const home = S.workspaces.find((w) => w.kind === "pessoal");
   const hasCook = !!home;
   if (!MOD_TITLES[S.mod] || (S.mod === "fin" && !hasFin) || (S.mod === "cook" && !hasCook)) S.mod = "tasks";
-  document.body.classList.toggle("no-fin", !hasFin && !hasCook);
+  // Fitness existe para todo mundo, então o menu de seções aparece sempre.
+  document.body.classList.toggle("no-fin", false);
+  document.body.classList.toggle("mod-fit", S.mod === "fit");
   document.body.classList.toggle("mod-fin", S.mod === "fin");
   document.body.classList.toggle("mod-cook", S.mod === "cook");
   $("modnav").querySelector('[data-mod="fin"]').hidden = !hasFin;
@@ -1004,7 +1006,7 @@ function mountPainel(fin, quando) {
   window.__FIN__ = fin;
   const old = $("fin-frame");
   if (old && old.contentWindow && old.contentWindow.__aplicarDados) { old.contentWindow.__aplicarDados(fin, quando); return; }
-  const fr = h("iframe", { id: "fin-frame", src: "fin/painel.html?v=31", title: "Painel de finanças", scrolling: "no" });
+  const fr = h("iframe", { id: "fin-frame", src: "fin/painel.html?v=32", title: "Painel de finanças", scrolling: "no" });
   fr.addEventListener("load", () => {
     const doc = fr.contentDocument; if (!doc) return;
     const fit = () => { fr.style.height = doc.documentElement.scrollHeight + "px"; };
