@@ -6,12 +6,13 @@ export function initCook(ctx) {
     ws: null, loaded: false, loading: null,
     recipes: [], wines: [],
     tab: store("c.tab") || "recipes",
-    rq: "", rcat: "", rfav: false,
+    rq: "", rcat: "", rating: 0,
     wq: "", wtype: "", wstock: store("c.wstock") || "stock",
     viewing: null, editingR: null, editingW: null
   };
 
-  const R_CATS = ["Entrada", "Prato principal", "Acompanhamento", "Massa", "Sopa", "Salada", "Sobremesa", "Lanche", "Café da manhã", "Pão", "Molho", "Bebida"];
+  const R_CATS = ["Café da manhã", "Prato principal", "Acompanhamento", "Sobremesa", "Lanche", "Bebida", "Outros"];
+  const DIFF = { 1: "Muito fácil", 2: "Fácil", 3: "Média", 4: "Difícil", 5: "Chef" };
   const W_TYPES = ["Tinto", "Branco", "Rosé", "Espumante", "Laranja", "Sobremesa", "Fortificado"];
   const brl = (v) => "R$ " + Number(v).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const norm = (s) => (s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
@@ -32,15 +33,16 @@ export function initCook(ctx) {
     C.loading = (async () => {
       try {
         const [r, w] = await Promise.all([
-          sb.from("recipes").select("*").eq("workspace_id", C.ws).order("title"),
+          sb.from("recipes").select("*").eq("workspace_id", C.ws).order("created_at", { ascending: false }),
           sb.from("wines").select("*").eq("workspace_id", C.ws).order("name")
         ]);
         if (r.error) throw r.error; if (w.error) throw w.error;
         C.recipes = r.data || []; C.wines = w.data || []; C.loaded = true;
         render();
-        if (C.viewing && !$("ov-recipe").hidden && $("rv").hidden === false) {
-          const fresh = C.recipes.find((x) => x.id === C.viewing.id); if (fresh) showRecipe(fresh);
+        if (C.viewing && !$("ov-rview").hidden) {
+          const fresh = C.recipes.find((x) => x.id === C.viewing.id); if (fresh && !fresh.deleted_at) showRecipe(fresh);
         }
+        if (!$("ov-rtrash").hidden) renderTrash();
       } catch (e) {
         console.error(e);
         $("cook-root").replaceChildren(h("div", { class: "notice" }, [h("strong", { text: "Não consegui carregar a culinária." }), h("span", { text: "Verifique a conexão e tente de novo." })]));
@@ -63,80 +65,6 @@ export function initCook(ctx) {
     const root = $("cook-root");
     if (!C.loaded) { root.replaceChildren(h("p", { class: "fin-status", text: "Carregando…" })); return; }
     root.replaceChildren(...(C.tab === "recipes" ? renderRecipes() : renderWines()));
-  }
-
-  function renderRecipes() {
-    const cats = uniqSorted(C.recipes.map((r) => r.category));
-    if (C.rcat && !cats.includes(C.rcat)) C.rcat = "";
-    const q = norm(C.rq.trim());
-    const list = C.recipes.filter((r) => {
-      if (C.rfav && !r.favorite) return false;
-      if (C.rcat && r.category !== C.rcat) return false;
-      if (q && !norm([r.title, r.category, (r.tags || []).join(" "), r.ingredients, r.notes].join(" ")).includes(q)) return false;
-      return true;
-    }).sort((a, b) => (b.favorite - a.favorite) || a.title.localeCompare(b.title, "pt-BR"));
-
-    const tools = h("div", { class: "tools" }, [
-      h("input", { class: "search", type: "search", placeholder: "Buscar receita ou ingrediente", "aria-label": "Buscar receita", value: C.rq,
-        oninput: (e) => { C.rq = e.target.value; rerenderList(); } }),
-      cats.length ? selectEl("Todas as categorias", cats, C.rcat, (v) => { C.rcat = v; render(); }, "Filtrar por categoria") : null,
-      h("button", { type: "button", class: "toolbtn", "aria-pressed": String(C.rfav), text: "★ Favoritas", onclick: () => { C.rfav = !C.rfav; render(); } })
-    ]);
-    const summary = h("div", { class: "summary" }, [
-      h("span", { class: "pill", text: `${C.recipes.length} ${C.recipes.length === 1 ? "receita" : "receitas"}` }),
-      C.recipes.some((r) => r.favorite) ? h("span", { class: "pill", text: `${C.recipes.filter((r) => r.favorite).length} favoritas` }) : null
-    ]);
-    const box = h("div", { id: "cook-list" });
-    const fill = () => {
-      const groups = new Map();
-      for (const r of list) { const k = r.category || "Sem categoria"; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(r); }
-      const keys = [...groups.keys()].sort((a, b) => (a === "Sem categoria") - (b === "Sem categoria") || a.localeCompare(b, "pt-BR"));
-      box.replaceChildren(...(list.length ? keys.map((k) => h("section", {}, [
-        h("h2", {}, [k, h("span", { text: "· " + groups.get(k).length })]),
-        h("div", { class: "cook-grid" }, groups.get(k).map(recipeCard))
-      ])) : [emptyState(C.recipes.length ? "Nenhuma receita com esses filtros." : "Nenhuma receita ainda. Toque em + para adicionar a primeira.")]));
-    };
-    fill();
-    rerenderList = () => {
-      const qq = norm(C.rq.trim());
-      list.length = 0;
-      for (const r of C.recipes) {
-        if (C.rfav && !r.favorite) continue;
-        if (C.rcat && r.category !== C.rcat) continue;
-        if (qq && !norm([r.title, r.category, (r.tags || []).join(" "), r.ingredients, r.notes].join(" ")).includes(qq)) continue;
-        list.push(r);
-      }
-      list.sort((a, b) => (b.favorite - a.favorite) || a.title.localeCompare(b.title, "pt-BR"));
-      fill();
-    };
-    return [tools, summary, box];
-  }
-  let rerenderList = () => {};
-
-  function recipeCard(r) {
-    const nIng = linesOf(r.ingredients).length;
-    return h("article", { class: "cook-card" }, [
-      h("button", { type: "button", class: "cook-open", onclick: () => openRecipeView(r) }, [
-        h("span", { class: "title", text: r.title }),
-        r.notes ? h("span", { class: "desc", text: r.notes }) : null,
-        h("span", { class: "meta" }, [
-          r.prep_minutes ? h("span", { class: "tag", text: `⏱ ${fmtMin(r.prep_minutes)}` }) : null,
-          r.servings ? h("span", { class: "tag", text: `${r.servings} ${r.servings === 1 ? "porção" : "porções"}` }) : null,
-          nIng ? h("span", { class: "tag", text: `${nIng} ingredientes` }) : null,
-          r.rating ? h("span", { class: "tag stars", text: stars(r.rating) }) : null,
-          ...(r.tags || []).slice(0, 3).map((t) => h("span", { class: "tag note", text: t }))
-        ])
-      ]),
-      h("button", { type: "button", class: "favbtn" + (r.favorite ? " on" : ""), "aria-pressed": String(!!r.favorite), "aria-label": r.favorite ? "Tirar dos favoritos" : "Marcar como favorita", text: r.favorite ? "★" : "☆",
-        onclick: () => toggleFav(r) })
-    ]);
-  }
-  const fmtMin = (m) => (m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? " " + (m % 60) + " min" : ""}` : `${m} min`);
-
-  async function toggleFav(r) {
-    r.favorite = !r.favorite; render();
-    const { error } = await sb.from("recipes").update({ favorite: r.favorite }).eq("id", r.id);
-    if (error) { r.favorite = !r.favorite; render(); fail(error); }
   }
 
   function renderWines() {
@@ -229,60 +157,168 @@ export function initCook(ctx) {
   }
   const emptyState = (t) => h("div", { class: "empty", text: t });
 
-  /* ---------- Receita: ver ---------- */
-  function openRecipeView(r) { C.viewing = r; showRecipe(r); $("ov-recipe").hidden = false; }
-  function showRecipe(r) {
-    $("rv").hidden = false; $("rf").hidden = true;
-    $("rv-title").textContent = r.title;
-    const meta = $("rv-meta"); meta.replaceChildren(...[
-      r.category ? h("span", { class: "tag client", text: r.category }) : null,
-      r.prep_minutes ? h("span", { class: "tag", text: `⏱ ${fmtMin(r.prep_minutes)}` }) : null,
-      r.servings ? h("span", { class: "tag", text: `${r.servings} ${r.servings === 1 ? "porção" : "porções"}` }) : null,
-      r.rating ? h("span", { class: "tag stars", text: stars(r.rating) }) : null,
-      ...(r.tags || []).map((t) => h("span", { class: "tag note", text: t }))
-    ].filter(Boolean));
-    const ing = linesOf(r.ingredients), steps = linesOf(r.steps);
-    $("rv-body").replaceChildren(...[
-      ing.length ? h("div", { class: "rv-block" }, [h("h4", { text: "Ingredientes" }), h("ul", { class: "rv-ing" }, ing.map((l) => h("li", {}, [h("label", {}, [h("input", { type: "checkbox" }), h("span", { text: l })])])))]) : null,
-      steps.length ? h("div", { class: "rv-block" }, [h("h4", { text: "Modo de preparo" }), h("ol", { class: "rv-steps" }, steps.map((l) => h("li", { text: l })))]) : null,
-      r.notes ? h("div", { class: "rv-block" }, [h("h4", { text: "Observações" }), h("p", { class: "rv-notes", text: r.notes })]) : null,
-      r.source_url ? h("div", { class: "rv-block" }, [h("h4", { text: "Fonte" }), /^https?:\/\//i.test(r.source_url)
-        ? h("a", { href: r.source_url, target: "_blank", rel: "noopener", text: r.source_url })
-        : h("p", { class: "rv-notes", text: r.source_url })]) : null,
-      !ing.length && !steps.length && !r.notes ? h("p", { class: "hint", text: "Sem ingredientes nem modo de preparo ainda. Toque em Editar para completar." }) : null
-    ].filter(Boolean));
-    const fav = $("rv-fav"); fav.textContent = r.favorite ? "★ Favorita" : "☆ Favoritar"; fav.classList.toggle("on", !!r.favorite);
-  }
-  function closeRecipe() { $("ov-recipe").hidden = true; C.viewing = null; C.editingR = null; }
+  /* ---------- Receitas (caderno) ---------- */
+  const isSection = (l) => /^\s*[—–-]{1,2}\s*.+?\s*[—–-]{1,2}\s*$/.test(l);
+  const sectionName = (l) => l.replace(/^\s*[—–-]{1,2}\s*|\s*[—–-]{1,2}\s*$/g, "");
+  const timeLine = (r) => [r.prep_time, r.cook_time].filter(Boolean).join(" + ");
+  const live = () => C.recipes.filter((r) => !r.deleted_at);
+  const trashed = () => C.recipes.filter((r) => r.deleted_at).sort((a, b) => b.deleted_at.localeCompare(a.deleted_at));
 
-  /* ---------- Receita: editar ---------- */
+  function renderRecipes() {
+    const all = live();
+    const counts = {}; for (const r of all) counts[r.category] = (counts[r.category] || 0) + 1;
+    const cats = [...R_CATS, ...Object.keys(counts).filter((c) => !R_CATS.includes(c)).sort()];
+    if (C.rcat && !cats.includes(C.rcat)) C.rcat = "";
+    const nTrash = trashed().length;
+
+    const tools = h("div", { class: "tools rc-tools" }, [
+      h("input", { class: "search", type: "search", placeholder: "Buscar por nome ou ingrediente", "aria-label": "Buscar receita", value: C.rq,
+        oninput: (e) => { C.rq = e.target.value; fill(); } }),
+      h("button", { type: "button", class: "toolbtn", onclick: openTrash, "aria-label": "Lixeira" }, [
+        "🗑 Lixeira", nTrash ? h("span", { class: "badge", text: String(nTrash) }) : null])
+    ]);
+    const tabs = h("div", { class: "rc-cats", role: "tablist", "aria-label": "Categorias" }, [["", "Todas", all.length], ...cats.map((c) => [c, c, counts[c] || 0])].map(([v, l, n]) =>
+      h("button", { type: "button", role: "tab", "aria-selected": String(C.rcat === v), onclick: () => { C.rcat = v; render(); } }, [l, h("span", { class: "n", text: String(n) })])));
+    const grid = h("div", { class: "rc-grid" });
+    const fill = () => {
+      const q = norm(C.rq.trim());
+      const list = all.filter((r) => (!C.rcat || r.category === C.rcat) &&
+        (!q || norm(r.title).includes(q) || (r.ingredients || []).some((i) => norm(i).includes(q))));
+      grid.replaceChildren(...(list.length ? list.map(recipeCard) : [h("div", { class: "empty rc-empty" }, [
+        h("strong", { text: all.length ? "Nenhuma receita encontrada." : "O caderno ainda está em branco." }),
+        h("span", { text: all.length ? "Tente outra busca ou categoria." : "Toque em + para guardar a primeira receita." })])]));
+    };
+    fill();
+    return [tools, h("div", { class: "rc-layout" }, [tabs, h("div", { class: "rc-board" }, [grid])])];
+  }
+
+  function recipeCard(r) {
+    return h("article", { class: "rc-card", tabindex: "0", role: "button", "aria-label": r.title,
+      onclick: (e) => { if (!e.target.closest(".rc-act")) openRecipeView(r); },
+      onkeydown: (e) => { if ((e.key === "Enter" || e.key === " ") && e.target === e.currentTarget) { e.preventDefault(); openRecipeView(r); } } }, [
+      h("div", { class: "rc-acts" }, [
+        h("button", { type: "button", class: "rc-act", "aria-label": "Editar receita", title: "Editar", text: "✎", onclick: () => openRecipeForm(r) }),
+        h("button", { type: "button", class: "rc-act", "aria-label": "Mover para a lixeira", title: "Mover para a lixeira", text: "✕", onclick: () => moveToTrash(r) })
+      ]),
+      h("span", { class: "rc-cat", text: r.category || "Outros" }),
+      h("h3", { text: r.title }),
+      h("div", { class: "rc-meta" }, [h("span", { text: timeLine(r) }), h("span", { class: "rc-stars", text: "★".repeat(r.rating || 0) + "☆".repeat(5 - (r.rating || 0)) })])
+    ]);
+  }
+
+  // Confirmação no padrão do caderno.
+  let askResolve = null;
+  function ask(msg, ok) {
+    $("cf-msg").textContent = msg; $("cf-ok").textContent = ok || "Confirmar"; $("ov-confirm").hidden = false;
+    return new Promise((res) => { askResolve = res; });
+  }
+  function askDone(v) { $("ov-confirm").hidden = true; if (askResolve) { const r = askResolve; askResolve = null; r(v); } }
+
+  async function moveToTrash(r) {
+    if (!(await ask(`Mover "${r.title}" para a lixeira?`, "Mover para a lixeira"))) return;
+    const at = new Date().toISOString();
+    const { error } = await sb.from("recipes").update({ deleted_at: at }).eq("id", r.id);
+    if (error) { fail(error); return; }
+    r.deleted_at = at; closeRecipeView(); render(); toast("Receita movida para a lixeira.");
+  }
+
+  /* ver */
+  function openRecipeView(r) { C.viewing = r; showRecipe(r); $("ov-rview").hidden = false; }
+  function closeRecipeView() { $("ov-rview").hidden = true; C.viewing = null; }
+  function showRecipe(r) {
+    $("rv-cat").textContent = r.category || "Outros";
+    $("rv-title").textContent = r.title;
+    $("rv-stars").textContent = "★".repeat(r.rating || 0) + "☆".repeat(5 - (r.rating || 0));
+    $("rv-diff").textContent = "· " + (DIFF[r.difficulty] || "Média");
+    $("rv-prep").textContent = r.prep_time || "—"; $("rv-cook").textContent = r.cook_time || "—"; $("rv-serves").textContent = r.serves || "—";
+    const ing = $("rv-ing"); ing.replaceChildren(...(r.ingredients || []).map((l) => isSection(l)
+      ? h("li", { class: "sec", text: sectionName(l) })
+      : h("li", {}, [h("label", {}, [h("input", { type: "checkbox" }), h("span", { text: l })])])));
+    $("rv-dir").replaceChildren(...(r.directions || []).map((l) => h("li", { text: l })));
+    $("rv-ing-box").hidden = !(r.ingredients || []).length; $("rv-dir-box").hidden = !(r.directions || []).length;
+    $("rv-notes-box").hidden = !r.notes; $("rv-notes").textContent = r.notes || "";
+  }
+
+  /* formulário */
+  let dragRow = null;
+  function dynLine(listId, value, focus) {
+    const list = $(listId);
+    const input = h("input", { type: "text", value: value || "", maxlength: "300",
+      placeholder: listId === "rf-ing" ? "Ex.: 2 xícaras de farinha (ou — Cobertura — para um subtítulo)" : "Descreva o passo" });
+    const row = h("div", { class: "dyn-item" }, [
+      h("span", { class: "drag-handle", title: "Arrastar para reordenar", "aria-hidden": "true" }, [h("span"), h("span"), h("span")]),
+      input,
+      h("button", { type: "button", class: "dyn-del", "aria-label": "Remover linha", text: "✕", onclick: () => { const nx = row.nextElementSibling || row.previousElementSibling; row.remove(); if (!list.children.length) dynLine(listId, "", true); else if (nx) nx.querySelector("input").focus(); } })
+    ]);
+    input.value = value || "";
+    // Enter cria a próxima linha logo abaixo; colar várias linhas vira várias linhas.
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); const nr = dynLine(listId, "", true); row.after(nr); nr.querySelector("input").focus(); }
+      else if (e.key === "Backspace" && !input.value && list.children.length > 1) {
+        e.preventDefault(); const pv = row.previousElementSibling || row.nextElementSibling; row.remove(); const pi = pv.querySelector("input"); pi.focus(); pi.setSelectionRange(pi.value.length, pi.value.length);
+      }
+    });
+    input.addEventListener("paste", (e) => {
+      const txt = (e.clipboardData || window.clipboardData).getData("text");
+      const parts = txt.split(/\r?\n/).map((l) => l.replace(/^\s*(?:[-•*]|\d+[.)])\s+/, "").trim()).filter(Boolean);
+      if (parts.length < 2) return;
+      e.preventDefault();
+      // Linha vazia recebe o primeiro item; linha já preenchida mantém o texto e os itens entram abaixo.
+      const rest = input.value.trim() ? parts : parts.slice(1);
+      if (!input.value.trim()) input.value = parts[0];
+      let after = row;
+      for (const p of rest) { const nr = dynLine(listId, p); after.after(nr); after = nr; }
+      after.querySelector("input").focus();
+    });
+    // Reordenar arrastando a alça (mouse e toque).
+    const handle = row.querySelector(".drag-handle");
+    handle.addEventListener("pointerdown", (e) => {
+      e.preventDefault(); dragRow = row; row.classList.add("dragging");
+      const move = (ev) => {
+        const rows = [...list.querySelectorAll(".dyn-item:not(.dragging)")];
+        const after = rows.find((r) => { const b = r.getBoundingClientRect(); return ev.clientY < b.top + b.height / 2; }) || null;
+        // Só mexe no DOM quando a posição muda, para não perder o arraste.
+        if (after ? row.nextElementSibling !== after : list.lastElementChild !== row) list.insertBefore(row, after);
+      };
+      const end = () => {
+        row.classList.remove("dragging"); dragRow = null;
+        document.removeEventListener("pointermove", move); document.removeEventListener("pointerup", end); document.removeEventListener("pointercancel", end);
+      };
+      document.addEventListener("pointermove", move); document.addEventListener("pointerup", end); document.addEventListener("pointercancel", end);
+    });
+    if (!focus || row.parentNode) return row;
+    list.append(row); input.focus(); return row;
+  }
+  function fillDyn(listId, values) {
+    const list = $(listId); list.replaceChildren();
+    for (const v of (values && values.length ? values : [""])) list.append(dynLine(listId, v));
+  }
+  const dynValues = (listId) => [...$(listId).querySelectorAll("input")].map((i) => i.value.trim()).filter(Boolean);
+  function paintStars() { for (const sp of document.querySelectorAll("#rf-rating button")) sp.classList.toggle("on", Number(sp.dataset.v) <= C.rating); }
+
   function openRecipeForm(r) {
-    C.editingR = r;
-    $("ov-recipe").hidden = false; $("rv").hidden = true; $("rf").hidden = false;
+    C.editingR = r || null;
     $("rf-h").textContent = r ? "Editar receita" : "Nova receita";
+    const cats = [...R_CATS, ...live().map((x) => x.category).filter((c) => c && !R_CATS.includes(c))];
+    $("rf-cat").replaceChildren(...[...new Set(cats)].map((c) => h("option", { value: c, text: c })));
+    $("rf-cat").value = r ? r.category : R_CATS[0];
     $("rf-title").value = r ? r.title : "";
-    $("rf-cat").value = r ? r.category : "";
-    $("rf-min").value = r && r.prep_minutes != null ? r.prep_minutes : "";
-    $("rf-serv").value = r && r.servings != null ? r.servings : "";
-    $("rf-tags").value = r ? (r.tags || []).join(", ") : "";
-    $("rf-ing").value = r ? r.ingredients : "";
-    $("rf-steps").value = r ? r.steps : "";
-    $("rf-src").value = r ? r.source_url : "";
+    $("rf-diff").value = String(r ? r.difficulty || 3 : 3);
+    $("rf-prep").value = r ? r.prep_time : ""; $("rf-cook").value = r ? r.cook_time : ""; $("rf-serves").value = r ? r.serves : "";
     $("rf-notes").value = r ? r.notes : "";
-    $("rf-rating").value = r && r.rating ? String(r.rating) : "";
-    $("rf-fav").checked = !!(r && r.favorite);
-    $("rf-del").hidden = !r; $("rf-del").classList.remove("armed"); $("rf-del").textContent = "Excluir";
-    $("rf-cat-list").replaceChildren(...uniqSorted([...R_CATS, ...C.recipes.map((x) => x.category)]).map((c) => h("option", { value: c })));
+    C.rating = r ? r.rating || 0 : 0; paintStars();
+    fillDyn("rf-ing", r && r.ingredients); fillDyn("rf-dir", r && r.directions);
+    $("ov-rview").hidden = true;
+    $("ov-rform").hidden = false; $("rf").scrollTop = 0;
     setTimeout(() => $("rf-title").focus(), 50);
   }
+  function closeRecipeForm() { $("ov-rform").hidden = true; const back = C.editingR; C.editingR = null; if (back && C.viewing) openRecipeView(back); }
   async function saveRecipe(e) {
     e.preventDefault();
     const row = {
-      title: $("rf-title").value.trim(), category: $("rf-cat").value.trim(),
-      prep_minutes: intOrNull($("rf-min").value), servings: intOrNull($("rf-serv").value),
-      tags: uniqSorted($("rf-tags").value.split(",")), ingredients: $("rf-ing").value.trim(), steps: $("rf-steps").value.trim(),
-      source_url: $("rf-src").value.trim(), notes: $("rf-notes").value.trim(),
-      rating: intOrNull($("rf-rating").value), favorite: $("rf-fav").checked
+      title: $("rf-title").value.trim(), category: $("rf-cat").value, difficulty: Number($("rf-diff").value) || 3,
+      prep_time: $("rf-prep").value.trim(), cook_time: $("rf-cook").value.trim(), serves: $("rf-serves").value.trim(),
+      rating: C.rating || null, ingredients: dynValues("rf-ing"), directions: dynValues("rf-dir"), notes: $("rf-notes").value.trim()
     };
     if (!row.title) { toast("Dê um nome para a receita."); $("rf-title").focus(); return; }
     const btn = $("rf-save"); btn.disabled = true;
@@ -293,20 +329,66 @@ export function initCook(ctx) {
         C.recipes = C.recipes.map((x) => (x.id === saved.id ? saved : x));
       } else {
         const { data, error } = await sb.from("recipes").insert({ ...row, workspace_id: C.ws }).select().single(); if (error) throw error; saved = data;
-        C.recipes.push(saved);
+        C.recipes.unshift(saved);
       }
-      toast(C.editingR ? "Receita atualizada." : "Receita salva.");
-      C.editingR = null; render(); openRecipeView(saved);
+      $("ov-rform").hidden = true; C.editingR = null;
+      toast("Receita guardada."); render(); openRecipeView(saved);
     } catch (err) { fail(err); } finally { btn.disabled = false; }
   }
-  async function deleteRecipe() {
-    const b = $("rf-del"), r = C.editingR; if (!r) return;
-    if (!b.classList.contains("armed")) { b.classList.add("armed"); b.textContent = "Confirmar exclusão"; return; }
-    const { error } = await sb.from("recipes").delete().eq("id", r.id);
+
+  /* lixeira */
+  function openTrash() { renderTrash(); $("ov-rtrash").hidden = false; }
+  function renderTrash() {
+    const t = trashed();
+    $("rt-empty").disabled = !t.length;
+    $("rt-list").replaceChildren(...(t.length ? t.map((r) => h("div", { class: "trash-item" }, [
+      h("div", { class: "ti-info" }, [h("div", { class: "title", text: r.title }),
+        h("div", { class: "ti-meta", text: `${r.category} · excluída em ${new Date(r.deleted_at).toLocaleDateString("pt-BR")}` })]),
+      h("div", { class: "ti-actions" }, [
+        h("button", { type: "button", class: "btn secondary", text: "Restaurar", onclick: () => restore(r) }),
+        h("button", { type: "button", class: "btn danger", text: "Excluir de vez", onclick: () => purge([r]) })
+      ])
+    ])) : [h("p", { class: "empty", text: "A lixeira está vazia." })]));
+  }
+  async function restore(r) {
+    const { error } = await sb.from("recipes").update({ deleted_at: null }).eq("id", r.id);
     if (error) { fail(error); return; }
-    C.recipes = C.recipes.filter((x) => x.id !== r.id); closeRecipe(); render(); toast("Receita excluída.");
+    r.deleted_at = null; render(); renderTrash(); toast("Receita restaurada.");
+  }
+  async function purge(list) {
+    if (!list.length) return;
+    const msg = list.length === 1 ? `Excluir "${list[0].title}" definitivamente? Essa ação não pode ser desfeita.`
+      : `Esvaziar a lixeira? ${list.length} receitas serão excluídas definitivamente.`;
+    $("ov-rtrash").hidden = true;
+    const ok = await ask(msg, list.length === 1 ? "Excluir de vez" : "Esvaziar lixeira");
+    $("ov-rtrash").hidden = false;
+    if (!ok) return;
+    const ids = list.map((r) => r.id);
+    const { error } = await sb.from("recipes").delete().in("id", ids);
+    if (error) { fail(error); return; }
+    C.recipes = C.recipes.filter((r) => !ids.includes(r.id)); render(); renderTrash();
+    toast(list.length === 1 ? "Receita excluída definitivamente." : "Lixeira esvaziada.");
   }
 
+  function wireRecipes() {
+    $("rv-close").addEventListener("click", closeRecipeView);
+    $("rv-x").addEventListener("click", closeRecipeView);
+    $("rv-edit").addEventListener("click", () => { const r = C.viewing; openRecipeForm(r); C.viewing = r; });
+    $("rv-trash").addEventListener("click", () => C.viewing && moveToTrash(C.viewing));
+    $("rf").addEventListener("submit", saveRecipe);
+    $("rf-cancel").addEventListener("click", closeRecipeForm);
+    $("rf-x").addEventListener("click", closeRecipeForm);
+    $("rf-add-ing").addEventListener("click", () => dynLine("rf-ing", "", true));
+    $("rf-add-dir").addEventListener("click", () => dynLine("rf-dir", "", true));
+    for (const b of document.querySelectorAll("#rf-rating button")) b.addEventListener("click", () => { const v = Number(b.dataset.v); C.rating = C.rating === v ? 0 : v; paintStars(); });
+    $("rt-close").addEventListener("click", () => ($("ov-rtrash").hidden = true));
+    $("rt-empty").addEventListener("click", () => purge(trashed()));
+    $("cf-ok").addEventListener("click", () => askDone(true));
+    $("cf-cancel").addEventListener("click", () => askDone(false));
+    for (const [ov, close] of [["ov-rview", closeRecipeView], ["ov-rform", closeRecipeForm], ["ov-rtrash", () => ($("ov-rtrash").hidden = true)], ["ov-confirm", () => askDone(false)]]) {
+      $(ov).addEventListener("click", (e) => { if (e.target === $(ov)) close(); });
+    }
+  }
   /* ---------- Vinho ---------- */
   function openWine(w) {
     C.editingW = w;
@@ -364,21 +446,18 @@ export function initCook(ctx) {
     C.tab = b.dataset.tab; store("c.tab", C.tab); render(); window.scrollTo(0, 0);
   });
   $("cook-fab").addEventListener("click", () => { if (!C.ws) return; if (C.tab === "recipes") openRecipeForm(null); else openWine(null); });
-  $("rv-close").addEventListener("click", closeRecipe);
-  $("rv-edit").addEventListener("click", () => openRecipeForm(C.viewing));
-  $("rv-fav").addEventListener("click", async () => { if (C.viewing) { await toggleFav(C.viewing); showRecipe(C.viewing); } });
-  $("rf").addEventListener("submit", saveRecipe);
-  $("rf-cancel").addEventListener("click", () => { if (C.editingR) { const r = C.editingR; C.editingR = null; showRecipe(r); } else closeRecipe(); });
-  $("rf-del").addEventListener("click", deleteRecipe);
+  wireRecipes();
   $("wf").addEventListener("submit", saveWine);
   $("wf-cancel").addEventListener("click", () => { $("ov-wine").hidden = true; C.editingW = null; });
   $("wf-del").addEventListener("click", deleteWine);
-  $("ov-recipe").addEventListener("click", (e) => { if (e.target === $("ov-recipe")) closeRecipe(); });
   $("ov-wine").addEventListener("click", (e) => { if (e.target === $("ov-wine")) { $("ov-wine").hidden = true; C.editingW = null; } });
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape") return;
     if (!$("ov-wine").hidden) { $("ov-wine").hidden = true; C.editingW = null; }
-    else if (!$("ov-recipe").hidden) closeRecipe();
+    else if (!$("ov-confirm").hidden) askDone(false);
+    else if (!$("ov-rform").hidden) closeRecipeForm();
+    else if (!$("ov-rtrash").hidden) $("ov-rtrash").hidden = true;
+    else if (!$("ov-rview").hidden) closeRecipeView();
   });
 
   return {

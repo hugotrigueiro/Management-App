@@ -1,7 +1,7 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm";
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js";
-import { buildState as buildFinance, buildFIN } from "./finance.js?v=29";
-import { initCook } from "./cook.js?v=29";
+import { buildState as buildFinance, buildFIN } from "./finance.js?v=31";
+import { initCook } from "./cook.js?v=31";
 
 const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "pkce" }
@@ -1004,7 +1004,7 @@ function mountPainel(fin, quando) {
   window.__FIN__ = fin;
   const old = $("fin-frame");
   if (old && old.contentWindow && old.contentWindow.__aplicarDados) { old.contentWindow.__aplicarDados(fin, quando); return; }
-  const fr = h("iframe", { id: "fin-frame", src: "fin/painel.html?v=29", title: "Painel de finanças", scrolling: "no" });
+  const fr = h("iframe", { id: "fin-frame", src: "fin/painel.html?v=31", title: "Painel de finanças", scrolling: "no" });
   fr.addEventListener("load", () => {
     const doc = fr.contentDocument; if (!doc) return;
     const fit = () => { fr.style.height = doc.documentElement.scrollHeight + "px"; };

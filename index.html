@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=29">
+<link rel="stylesheet" href="css/app.css?v=31">
 </head>
 <body>
 <!-- Tela de login -->
@@ -338,43 +338,96 @@
   </form>
 </div>
 
-<!-- Folha: receita (ver e editar) -->
-<div class="overlay" id="ov-recipe" hidden>
-  <div class="sheet" id="rv" role="dialog" aria-labelledby="rv-title">
+<!-- Folha: receita (ver) -->
+<div class="overlay" id="ov-rview" hidden>
+  <div class="sheet rc-page" role="dialog" aria-labelledby="rv-title">
     <div class="grab"></div>
-    <div class="sheet-head"><h3 id="rv-title"></h3><button type="button" class="toolbtn favtoggle" id="rv-fav">☆ Favoritar</button></div>
-    <div class="meta" id="rv-meta"></div>
-    <div class="rv-body" id="rv-body"></div>
-    <div class="actions"><span></span><div class="right">
-      <button type="button" class="btn secondary" id="rv-close">Fechar</button>
-      <button type="button" class="btn" id="rv-edit">Editar</button>
-    </div></div>
-  </div>
-  <form class="sheet" id="rf" autocomplete="off" hidden>
-    <div class="grab"></div>
-    <h3 id="rf-h">Nova receita</h3>
-    <div class="field"><label for="rf-title">Nome</label><input id="rf-title" maxlength="200" required placeholder="Ex.: Risoto de cogumelos"></div>
-    <div class="bulk-grid">
-      <label class="mini"><span>Categoria</span><input id="rf-cat" list="rf-cat-list" maxlength="60" placeholder="Ex.: Prato principal"></label>
-      <label class="mini"><span>Tempo (min)</span><input id="rf-min" type="number" min="0" max="10000" inputmode="numeric" placeholder="40"></label>
-      <label class="mini"><span>Porções</span><input id="rf-serv" type="number" min="0" max="1000" inputmode="numeric" placeholder="4"></label>
-      <label class="mini"><span>Nota</span><select id="rf-rating"><option value="">Sem nota</option><option value="5">★★★★★</option><option value="4">★★★★☆</option><option value="3">★★★☆☆</option><option value="2">★★☆☆☆</option><option value="1">★☆☆☆☆</option></select></label>
+    <button type="button" class="rc-x" id="rv-x" aria-label="Fechar">×</button>
+    <span class="rc-pagecat" id="rv-cat"></span>
+    <h3 id="rv-title"></h3>
+    <div class="rc-rating"><span class="rc-stars" id="rv-stars"></span><span class="rc-diff" id="rv-diff"></span></div>
+    <div class="rc-stats">
+      <div><b id="rv-prep">—</b><span>Preparo</span></div>
+      <div><b id="rv-cook">—</b><span>Cozimento</span></div>
+      <div><b id="rv-serves">—</b><span>Rende</span></div>
     </div>
-    <datalist id="rf-cat-list"></datalist>
-    <div class="field"><label for="rf-ing">Ingredientes <span class="lbl-hint">uma linha por ingrediente</span></label><textarea id="rf-ing" rows="6" placeholder="300 g de arroz arbóreo&#10;200 g de cogumelos&#10;1 cebola"></textarea></div>
-    <div class="field"><label for="rf-steps">Modo de preparo <span class="lbl-hint">uma linha por passo</span></label><textarea id="rf-steps" rows="7" placeholder="Refogue a cebola na manteiga&#10;Junte o arroz e o vinho branco"></textarea></div>
-    <div class="field"><label for="rf-tags">Etiquetas <span class="lbl-hint">separadas por vírgula</span></label><input id="rf-tags" maxlength="200" placeholder="vegetariano, rápido, jantar"></div>
-    <div class="field"><label for="rf-src">Fonte ou link</label><input id="rf-src" maxlength="500" placeholder="https://… ou livro, pessoa"></div>
-    <div class="field"><label for="rf-notes">Observações</label><textarea id="rf-notes" rows="2" maxlength="2000" placeholder="Dicas, variações, com que vinho combina"></textarea></div>
-    <label class="checkline"><input type="checkbox" id="rf-fav"> Favorita</label>
+    <div class="rc-cols">
+      <div class="rc-col-ing" id="rv-ing-box"><h4>Ingredientes</h4><ul class="rc-ing" id="rv-ing"></ul></div>
+      <div class="rc-col-dir" id="rv-dir-box"><h4>Modo de preparo</h4><ol class="rc-dir" id="rv-dir"></ol></div>
+    </div>
+    <div class="rc-notes" id="rv-notes-box"><h4>Notas</h4><p id="rv-notes"></p></div>
     <div class="actions">
-      <button type="button" class="btn danger" id="rf-del">Excluir</button>
+      <button type="button" class="btn danger" id="rv-trash">Mover para a lixeira</button>
       <div class="right">
-        <button type="button" class="btn secondary" id="rf-cancel">Cancelar</button>
-        <button type="submit" class="btn" id="rf-save">Salvar</button>
+        <button type="button" class="btn secondary" id="rv-close">Fechar</button>
+        <button type="button" class="btn" id="rv-edit">✎ Editar receita</button>
       </div>
     </div>
+  </div>
+</div>
+
+<!-- Folha: receita (nova / editar) -->
+<div class="overlay" id="ov-rform" hidden>
+  <form class="sheet rc-form" id="rf" autocomplete="off" role="dialog" aria-labelledby="rf-h">
+    <div class="grab"></div>
+    <button type="button" class="rc-x" id="rf-x" aria-label="Fechar">×</button>
+    <h3 id="rf-h">Nova receita</h3>
+    <div class="field"><label for="rf-title">Nome da receita</label><input id="rf-title" maxlength="200" placeholder="Ex.: Bolo de fubá da vó"></div>
+    <div class="rc-row">
+      <div class="field"><label for="rf-cat">Categoria</label><select id="rf-cat"></select></div>
+      <div class="field"><label for="rf-diff">Dificuldade</label><select id="rf-diff">
+        <option value="1">Muito fácil</option><option value="2">Fácil</option><option value="3" selected>Média</option><option value="4">Difícil</option><option value="5">Chef</option>
+      </select></div>
+    </div>
+    <div class="rc-row three">
+      <div class="field"><label for="rf-prep">Preparo</label><input id="rf-prep" maxlength="40" placeholder="Ex.: 15 min"></div>
+      <div class="field"><label for="rf-cook">Cozimento</label><input id="rf-cook" maxlength="40" placeholder="Ex.: 30 min"></div>
+      <div class="field"><label for="rf-serves">Rende</label><input id="rf-serves" maxlength="40" placeholder="Ex.: 4 porções"></div>
+    </div>
+    <div class="field"><label>Nota</label>
+      <div class="star-picker" id="rf-rating" role="group" aria-label="Nota">
+        <button type="button" data-v="1" aria-label="1 estrela">★</button><button type="button" data-v="2" aria-label="2 estrelas">★</button><button type="button" data-v="3" aria-label="3 estrelas">★</button><button type="button" data-v="4" aria-label="4 estrelas">★</button><button type="button" data-v="5" aria-label="5 estrelas">★</button>
+      </div>
+    </div>
+    <div class="field"><label>Ingredientes <span class="lbl-hint">quantidade e ingrediente em cada linha. Enter cria a próxima</span></label>
+      <div class="dyn-list" id="rf-ing"></div>
+      <button type="button" class="add-line" id="rf-add-ing">+ adicionar ingrediente</button>
+    </div>
+    <div class="field"><label>Modo de preparo <span class="lbl-hint">um passo por linha</span></label>
+      <div class="dyn-list" id="rf-dir"></div>
+      <button type="button" class="add-line" id="rf-add-dir">+ adicionar passo</button>
+    </div>
+    <div class="field"><label for="rf-notes">Notas <span class="lbl-hint">o que deu certo, adaptações etc.</span></label><textarea id="rf-notes" rows="3" maxlength="3000" placeholder="Ex.: fica melhor com uma pitada a mais de canela…"></textarea></div>
+    <div class="actions"><span></span><div class="right">
+      <button type="button" class="btn secondary" id="rf-cancel">Cancelar</button>
+      <button type="submit" class="btn" id="rf-save">Guardar receita</button>
+    </div></div>
   </form>
+</div>
+
+<!-- Folha: lixeira de receitas -->
+<div class="overlay" id="ov-rtrash" hidden>
+  <div class="sheet" role="dialog" aria-labelledby="rt-h">
+    <div class="grab"></div>
+    <h3 id="rt-h">🗑 Lixeira</h3>
+    <p class="hint">Receitas excluídas ficam guardadas aqui até você restaurar ou apagar de vez.</p>
+    <div id="rt-list"></div>
+    <div class="actions">
+      <button type="button" class="btn danger" id="rt-empty">Esvaziar lixeira</button>
+      <div class="right"><button type="button" class="btn secondary" id="rt-close">Fechar</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- Confirmação -->
+<div class="overlay" id="ov-confirm" hidden>
+  <div class="sheet compact confirm-sheet" role="alertdialog" aria-describedby="cf-msg">
+    <p id="cf-msg"></p>
+    <div class="actions"><span></span><div class="right">
+      <button type="button" class="btn secondary" id="cf-cancel">Cancelar</button>
+      <button type="button" class="btn" id="cf-ok">Confirmar</button>
+    </div></div>
+  </div>
 </div>
 
 <!-- Folha: vinho -->
@@ -471,6 +524,6 @@
 </div>
 
 <div class="toast" id="toast" role="status" hidden></div>
-<script type="module" src="js/app.js?v=29"></script>
+<script type="module" src="js/app.js?v=31"></script>
 </body>
 </html>
