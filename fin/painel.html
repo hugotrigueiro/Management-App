@@ -752,7 +752,7 @@
     .card .val, .cards-5 .card .val { font-size: clamp(15px, 4.6vw, 19px); }
     .card .lbl { font-size: 10.5px; letter-spacing: .05em; }
     .tabs { display: flex; }
-    .tab { flex: 1; text-align: center; padding: 7px 8px; }
+    .tab { flex: 1; text-align: center; padding: 7px 6px; font-size: 13px; line-height: 1.2; white-space: normal; }
     .section-head h2 { font-size: 16.5px; }
     tbody td, tfoot td { font-size: 12.5px; }
   }
@@ -772,15 +772,16 @@
   </header>
 
   <div class="tabs" role="tablist" aria-label="Seções do painel">
-    <button class="tab" id="tab-dom" role="tab" aria-selected="true" aria-controls="panel-dom">Finanças Domésticas</button>
+    <button class="tab" id="tab-mes" role="tab" aria-selected="true" aria-controls="panel-dom">Monitoramento do Mês</button>
+    <button class="tab" id="tab-hist" role="tab" aria-selected="false" aria-controls="panel-dom">Histórico de Performance</button>
     <button class="tab" id="tab-pat" role="tab" aria-selected="false" aria-controls="panel-pat">Patrimônio</button>
   </div>
 
   <!-- ============ FINANÇAS DOMÉSTICAS ============ -->
   <section id="panel-dom" role="tabpanel" aria-labelledby="tab-dom">
     <div class="panelpick">
-      <label class="lbl" for="panelSel">Painel</label>
-      <select id="panelSel">
+      <label class="lbl" for="panelSel" hidden>Painel</label>
+      <select id="panelSel" hidden>
         <option value="mes">Monitoramento do Mês</option>
         <option value="hist">Histórico de Performance</option>
       </select>
@@ -2970,18 +2971,20 @@
   });
 
   // ---- tabs --------------------------------------------------------------
+  // Três abas do mesmo nível: Monitoramento do Mês e Histórico usam o mesmo painel
+  // (filtros compartilhados), Patrimônio tem o seu.
   var tabs = [
-    { btn: document.getElementById("tab-dom"), panel: document.getElementById("panel-dom") },
-    { btn: document.getElementById("tab-pat"), panel: document.getElementById("panel-pat") }
+    { btn: document.getElementById("tab-mes"), panel: document.getElementById("panel-dom"), key: "mes" },
+    { btn: document.getElementById("tab-hist"), panel: document.getElementById("panel-dom"), key: "hist" },
+    { btn: document.getElementById("tab-pat"), panel: document.getElementById("panel-pat"), key: "pat" }
   ];
-  tabs.forEach(function (t, i) {
+  tabs.forEach(function (t) {
     t.btn.addEventListener("click", function () {
-      tabs.forEach(function (o, j) {
-        o.btn.setAttribute("aria-selected", String(i === j));
-        o.panel.hidden = i !== j;
-      });
-      // o gráfico precisa medir o container, o que só funciona com ele visível
-      if (i === 1) renderPat();
+      tabs.forEach(function (o) { o.btn.setAttribute("aria-selected", String(o === t)); });
+      document.getElementById("panel-dom").hidden = t.key === "pat";
+      document.getElementById("panel-pat").hidden = t.key !== "pat";
+      if (t.key === "pat") { renderPat(); return; } // o gráfico precisa do container visível para medir
+      if (panelSel.value !== t.key) { panelSel.value = t.key; trocarPainel(t.key); }
     });
   });
 
