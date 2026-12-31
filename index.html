@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/app.css?v=34">
+<link rel="stylesheet" href="css/app.css?v=36">
 </head>
 <body>
 <!-- Tela de login -->
@@ -155,12 +155,12 @@
     </div>
     <div id="soc-root"></div>
   </section>
-  <section class="fit fit-only" id="fit" aria-labelledby="mod-title">
-    <div class="notice fit-soon">
-      <svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5v11M17.5 6.5v11M3 9.5v5M21 9.5v5M6.5 12h11"/></svg>
-      <strong>Fitness</strong>
-      <span>Esta seção está reservada. Em breve ela vai ganhar conteúdo.</span>
+  <section class="cook fit-only" id="fit" aria-labelledby="mod-title">
+    <div class="seg cook-tabs" id="fit-tabs" role="group" aria-label="Treino">
+      <button type="button" data-plan="simples" aria-pressed="true">Simples · 1 série</button>
+      <button type="button" data-plan="completo" aria-pressed="false">Completo · 3 séries</button>
     </div>
+    <div id="fit-root"></div>
   </section>
 </div>
 
@@ -599,6 +599,6 @@
 </div>
 
 <div class="toast" id="toast" role="status" hidden></div>
-<script type="module" src="js/app.js?v=34"></script>
+<script type="module" src="js/app.js?v=36"></script>
 </body>
 </html>

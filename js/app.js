@@ -1,8 +1,9 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/+esm";
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js";
-import { buildState as buildFinance, buildFIN } from "./finance.js?v=34";
-import { initCook } from "./cook.js?v=34";
-import { initSocial } from "./social.js?v=34";
+import { buildState as buildFinance, buildFIN } from "./finance.js?v=36";
+import { initCook } from "./cook.js?v=36";
+import { initSocial } from "./social.js?v=36";
+import { initFitness } from "./fitness.js?v=36";
 
 const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "pkce" }
@@ -946,6 +947,7 @@ $("btn-sync").addEventListener("click", async () => {
 /* ================= Seções: Tarefas / Finanças ================= */
 const MOD_TITLES = { tasks: "Tarefas", fin: "Finanças", cook: "Culinária", fit: "Fitness", soc: "Social" };
 let social = null;
+let fitness = null;
 let cook = null;
 function applyMod() {
   const hasFin = S.finSources.length > 0;
@@ -956,6 +958,7 @@ function applyMod() {
   // Fitness existe para todo mundo, então o menu de seções aparece sempre.
   document.body.classList.toggle("no-fin", false);
   document.body.classList.toggle("mod-fit", S.mod === "fit");
+  if (S.mod === "fit") { if (!fitness) fitness = initFitness({ sb, h, $, toast, fail, store }); fitness.show(); }
   document.body.classList.toggle("mod-soc", S.mod === "soc");
   document.body.classList.toggle("mod-fin", S.mod === "fin");
   document.body.classList.toggle("mod-cook", S.mod === "cook");
@@ -1016,7 +1019,7 @@ function mountPainel(fin, quando) {
   window.__FIN__ = fin;
   const old = $("fin-frame");
   if (old && old.contentWindow && old.contentWindow.__aplicarDados) { old.contentWindow.__aplicarDados(fin, quando); return; }
-  const fr = h("iframe", { id: "fin-frame", src: "fin/painel.html?v=34", title: "Painel de finanças", scrolling: "no" });
+  const fr = h("iframe", { id: "fin-frame", src: "fin/painel.html?v=36", title: "Painel de finanças", scrolling: "no" });
   fr.addEventListener("load", () => {
     const doc = fr.contentDocument; if (!doc) return;
     const fit = () => { fr.style.height = doc.documentElement.scrollHeight + "px"; };
