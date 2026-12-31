@@ -10,6 +10,7 @@ export function initFitness(ctx) {
         ["Braços", [["flexao", "Flexões clássicas", 10, "rep"], ["flexao_militar", "Flexões militares", 5, "rep"], ["rosca", "Roscas simultâneas (giro de punho)", 10, "rep"]]],
         ["Core", [["prancha", "Prancha até a fadiga", null, "seg"]]],
         ["Ombro", [["elevacao", "Elevações laterais", 5, "rep"]]],
+        ["Trapézio", [["encolhimento", "Encolhimento de ombros (com halteres)", 10, "rep"]]],
         ["Pernas", [["murphy", "Agachamento Murphy", 10, "rep"]]]
       ]
     },
